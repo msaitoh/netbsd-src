@@ -50,9 +50,15 @@ struct mii_softc;
 /*
  * Callbacks from MII layer into network interface device driver.
  */
+/* Clause 22. The MII Management interface */
 typedef	int (*mii_readreg_t)(device_t, int, int, uint16_t *);
 typedef	int (*mii_writereg_t)(device_t, int, int, uint16_t);
 typedef	void (*mii_statchg_t)(struct ifnet *);
+/* Clause 45. The MDIO interface. */
+typedef	int (*mii_mmd_readreg_t)(device_t, uint16_t, uint16_t, uint16_t,
+    uint16_t *);
+typedef	int (*mii_mmd_writereg_t)(device_t, uint16_t, uint16_t, uint16_t,
+    uint16_t);
 
 /*
  * A network interface driver has one of these structures in its softc.
@@ -98,6 +104,8 @@ struct mii_data {
 	mii_readreg_t mii_readreg;
 	mii_writereg_t mii_writereg;
 	mii_statchg_t mii_statchg;
+	mii_mmd_readreg_t mii_mmd_readreg;
+	mii_mmd_writereg_t mii_mmd_writereg;
 };
 typedef struct mii_data mii_data_t;
 
@@ -244,9 +252,17 @@ struct mii_media {
 	(*(p)->mii_pdata->mii_readreg)(device_parent((p)->mii_dev), \
 	    (p)->mii_phy, (r), (v))
 
-#define	PHY_WRITE(p, r, v) \
+#define	PHY_WRITE(p, r, v)					     \
 	(*(p)->mii_pdata->mii_writereg)(device_parent((p)->mii_dev), \
 	    (p)->mii_phy, (r), (v))
+
+#define MMD_DIRECT_READ(p, da, rn, vp)					\
+	(*(p)->mii_pdata->mii_mmd_readreg)(device_parent((p)->mii_dev), \
+	    (p)->mii_phy, (da), (rn), (vp))
+
+#define MMD_DIRECT_WRITE(p, da, rn, v)					\
+	(*(p)->mii_pdata->mii_mmd_writereg)(device_parent((p)->mii_dev), \
+	    (p)->mii_phy, (da), (rn), (v))
 
 /*
  * Setup MMD indirect access. Set device address and register number.
@@ -297,6 +313,34 @@ mmd_indirect_write(struct mii_softc *sc, uint16_t daddr, uint16_t regnum,
 		return rv;
 
 	return PHY_WRITE(sc, MII_MMDAADR, val);
+}
+
+static inline int
+mmd_read(struct mii_softc *sc, uint16_t daddr, uint16_t regnum,
+    uint16_t *valp)
+{
+	int rv;
+
+	if (*sc->mii_pdata->mii_mmd_readreg != NULL)
+		rv = MMD_DIRECT_READ(sc, daddr, regnum, valp);
+	else
+		rv = mmd_indirect_read(sc, daddr | MMDACR_FN_DATA,
+		    regnum, valp);
+	return rv;
+}
+
+static inline int
+mmd_write(struct mii_softc *sc, uint16_t daddr, uint16_t regnum,
+    uint16_t val)
+{
+	int rv;
+
+	if (*sc->mii_pdata->mii_mmd_writereg != NULL)
+		rv = MMD_DIRECT_WRITE(sc, daddr, regnum, val);
+	else
+		rv = mmd_indirect_write(sc, daddr | MMDACR_FN_DATA,
+		    regnum, val);
+	return rv;
 }
 
 /* MII must be LOCKED. */
