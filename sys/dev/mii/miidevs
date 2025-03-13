@@ -91,6 +91,7 @@ oui XAQTI			0x00e0ae	XaQti Corp.
 oui NATSEMI			0x080017	National Semiconductor
 oui TI				0x080028	Texas Instruments
 oui BROADCOM4			0x18c086	Broadcom Corporation
+oui AQUANTIA2			0x300ee3	Aquantia Corporation
 oui RENESAS			0x749050	Renesas
 oui INTEL2			0x984fee	Intel
 oui MAXLINEAR			0xac9a96	MaxLinear
@@ -113,6 +114,7 @@ oui xxPMCSIERRA			0x0009c0	PMC-Sierra
 oui xxICPLUS			0x0009c3	IC Plus Corp.
 oui xxMARVELL			0x000ac2	Marvell Semiconductor
 oui xxINTEL			0x001f00	Intel
+oui xxMEDIATEK			0x0030e7	MediaTek
 oui xxBROADCOM_ALT1		0x0050ef	Broadcom Corporation
 oui yyINTEL			0x005500	Intel
 oui yyASIX			0x007063	Asix Semiconductor
@@ -153,6 +155,9 @@ model ALTIMA Am79C874		0x0021 Am79C874 10/100 media interface
 /* Amlogic PHYs */
 model AMLOGIC GXL		0x0000 Meson GXL internal PHY
 model xxAMLOGIC GXL		0x0000 Meson GXL internal PHY
+
+/* Aquantia(acquired by Marvell) PHYs */
+model AQUANTIA2 AQR1xx		0x0001 Aquantia AQR1xx series (e.g. AQR113C) PHY
 
 /* Attansic/Atheros PHYs */
 model ATTANSIC L1		0x0001 L1 10/100/1000 PHY
@@ -286,11 +291,15 @@ model INTEL2 GPY211		0x0000 MaxLinear GPY21[125] 2.5G PHY
 model INTEL2 I226_1		0x0001 I226 2.5G media interface (1)
 model INTEL2 I226_2		0x0005 I226 2.5G media interface (2)
 model INTEL2 I225		0x000c I225 2.5G media interface
-model INTEL2 GPY211_2		0x0020 MaxLinear GPY21[12] 2.5G PHY (2)
-model INTEL2 GPY211_3		0x0021 MaxLinear GPY211 2.5G PHY (3)
-model INTEL2 GPY212		0x0022 MaxLinear GPY212 2.5G PHY
-model INTEL2 GPY115		0x0030 MaxLinear GPY115 Gigabit PHY
-model INTEL2 GPY215		0x0032 MaxLinear GPY215 2.5G PHY
+model INTEL2 GPY211B		0x0020 MaxLinear GPY21[12]B 2.5G PHY
+model INTEL2 GPY211C		0x0021 MaxLinear GPY211C 2.5G PHY
+model INTEL2 GPY212C		0x0022 MaxLinear GPY212C 2.5G PHY
+model INTEL2 GPY241B		0x0024 MaxLinear GPY241B 2.5G PHY
+model INTEL2 GPY241BM		0x0028 MaxLinear GPY241BM 2.5G PHY
+model INTEL2 GPY245B		0x002c MaxLinear GPY245B 2.5G PHY
+model INTEL2 GPY115B		0x0030 MaxLinear GPY115B 1G or GPY215B 2.5G PHY
+model INTEL2 GPY115C		0x0031 MaxLinear GPY115C 1G PHY
+model INTEL2 GPY215C		0x0032 MaxLinear GPY215C 2.5G PHY
 
 /* JMicron PHYs */
 model JMICRON JMP211		0x0021 JMP211 10/100/1000 media interface
@@ -337,6 +346,9 @@ model MARVELL E1000_5		0x0005 Marvell 88E1000 Gigabit PHY
 model MARVELL E1000_6		0x0006 Marvell 88E1000 Gigabit PHY
 model MARVELL E1111		0x000c Marvell 88E1111 Gigabit PHY
 
+/* MediaTek PHYs */
+model xxMEDIATEK INT2P5G	0x0001 MediaTek SoC internal 2.5G PHY
+
 /* Micrel PHYs (Kendin and Microchip) */
 model MICREL KSZ8041		0x0011 Micrel KSZ8041TL/FTL/MLL 10/100 PHY
 model MICREL KSZ8041RNLI	0x0013 Micrel KSZ8041RNLI 10/100 PHY
@@ -374,6 +386,10 @@ model PMCSIERRA PM8354		0x0004 PM8354 QuadPHY Gigabit interface
 
 /* Quality Semiconductor PHYs */
 model xxQUALSEMI QS6612		0x0000 QS6612 10/100 media interface
+
+/* Ralink (MediaTek) PHYs */
+model RALINK2 MT7981SW		0x0006	MediaTek MT7981 switch PHY
+model RALINK2 MT7988SW		0x0008	MediaTek MT7988 switch PHY
 
 /* RDC Semiconductor PHYs */
 model xxRDC R6040		0x0003 R6040 10/100 media interface
