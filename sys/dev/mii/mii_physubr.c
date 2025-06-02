@@ -147,7 +147,8 @@ mii_phy_setmedia(struct mii_softc *sc)
 	KASSERT(mii_locked(mii));
 
 	subtype = IFM_SUBTYPE(ife->ifm_media);
-	if ((subtype == IFM_AUTO) || (subtype == IFM_1000_T)) {
+	if ((subtype == IFM_AUTO) || (subtype == IFM_1000_T) ||
+	    (subtype == IFM_2500_T)) {
 		(void) mii_phy_auto(sc);
 		return;
 	}
