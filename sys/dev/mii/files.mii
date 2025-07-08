@@ -26,6 +26,10 @@ device	amhphy: mii_phy
 attach	amhphy at mii
 file	dev/mii/amhphy.c			amhphy
 
+device	aqrphy: mii_phy
+attach	aqrphy at mii
+file	dev/mii/aqrphy.c			aqrphy
+
 device	bmtphy: mii_phy
 attach	bmtphy at mii
 file	dev/mii/bmtphy.c			bmtphy
