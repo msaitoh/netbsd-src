@@ -331,6 +331,7 @@ smsh* 		at fdt?			# SMSC LAN9118
 re* 		at pci? dev ? function ?	# Realtek RTL8111GS
 
 # MII/PHY support
+aqrphy*		at mii? phy ?		# Aquantia(Marvell) PHYs
 atphy* 		at mii? phy ?		# Attansic/Atheros PHYs
 brgphy* 	at mii? phy ?		# Broadcom BCM5400-family PHYs
 exphy* 		at mii? phy ?		# 3Com internal PHYs

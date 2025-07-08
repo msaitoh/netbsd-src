@@ -312,6 +312,7 @@ vmx*		at pci? dev ? function ?	# VMware VMXNET3
 wm*		at pci? dev ? function ?	# Intel Gigabit Ethernet
 
 # MII/PHY support
+aqrphy*		at mii? phy ?		# Aquantia(Marvell) PHYs
 atphy*		at mii? phy ?		# Attansic/Atheros PHYs
 brgphy* 	at mii? phy ?		# Broadcom BCM5400-family PHYs
 exphy* 		at mii? phy ?		# 3Com internal PHYs
