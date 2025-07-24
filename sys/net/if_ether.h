@@ -215,6 +215,19 @@ struct ethercom {
 #endif
 };
 
+/*
+ * MDI related definitions.
+ * Used by sysctl(9).
+ */
+#define	ETHER_MDI_CTRL_AUTO	0	/* Auto MDI/MDI-X */
+#define	ETHER_MDI_CTRL_MDI	1	/* Fix to MDI */
+#define	ETHER_MDI_CTRL_MDIX	2	/* Fix to MDI-X */
+#define	ETHER_MDI_CTRL_TYPES	3
+
+#define	ETHER_MDI_STAT_UNKNOWN	0	/* Status unknown (e.g. linkdown) */
+#define	ETHER_MDI_STAT_MDI	1	/* MDI */
+#define	ETHER_MDI_STAT_MDIX	2	/* MDI-X (crossover) */
+
 #define	ETHERCAP_VLAN_MTU	0x00000001 /* VLAN-compatible MTU */
 #define	ETHERCAP_VLAN_HWTAGGING	0x00000002 /* hardware VLAN tag support */
 #define	ETHERCAP_JUMBO_MTU	0x00000004 /* 9000 byte MTU supported */
