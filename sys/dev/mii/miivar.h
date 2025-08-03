@@ -259,6 +259,22 @@ struct mii_media {
 	(*(p)->mii_pdata->mii_writereg)(device_parent((p)->mii_dev), \
 	    (p)->mii_phy, (r), (v))
 
+static inline int
+phy_modify(struct mii_softc *sc, uint16_t regnum, uint16_t clear, uint16_t set)
+{
+	uint16_t reg;
+	int rv;
+
+	rv = PHY_READ(sc, regnum, &reg);
+	if (rv != 0)
+		return rv;
+
+	reg &= ~clear;
+	reg |= set;
+
+	return PHY_WRITE(sc, regnum, reg);
+}
+
 #define MMD_DIRECT_READ(p, da, rn, vp)					\
 	(*(p)->mii_pdata->mii_mmd_readreg)(device_parent((p)->mii_dev), \
 	    (p)->mii_phy, (da), (rn), (vp))
