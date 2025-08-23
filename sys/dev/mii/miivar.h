@@ -172,6 +172,7 @@ typedef struct mii_softc mii_softc_t;
 /* Default mii_anegticks values. */
 #define	MII_ANEGTICKS		5
 #define	MII_ANEGTICKS_GIGE	10
+#define	MII_ANEGTICKS_2P5GE	15	/* Rough value */
 
 /* mii_flags */
 #define	MIIF_INITDONE	0x0001		/* has been initialized (mii_data) */
