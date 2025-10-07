@@ -388,6 +388,38 @@ mmd_modify(struct mii_softc *sc, uint16_t daddr, uint16_t regnum,
 	return mmd_write(sc, daddr, regnum, reg);
 }
 
+static inline int
+mmd_setbits(struct mii_softc *sc, uint16_t daddr, uint16_t regnum,
+    uint16_t set)
+{
+	uint16_t reg;
+	int rv;
+
+	rv = mmd_read(sc, daddr, regnum, &reg);
+	if (rv != 0)
+		return rv;
+
+	reg |= set;
+
+	return mmd_write(sc, daddr, regnum, reg);
+}
+
+static inline int
+mmd_clrbits(struct mii_softc *sc, uint16_t daddr, uint16_t regnum,
+    uint16_t clr)
+{
+	uint16_t reg;
+	int rv;
+
+	rv = mmd_read(sc, daddr, regnum, &reg);
+	if (rv != 0)
+		return rv;
+
+	reg &= ~clr;
+
+	return mmd_write(sc, daddr, regnum, reg);
+}
+
 /* MII must be LOCKED. */
 #define	PHY_SERVICE(p, d, o) \
 	(*(p)->mii_funcs->pf_service)((p), (d), (o))
