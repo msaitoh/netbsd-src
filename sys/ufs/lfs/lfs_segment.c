@@ -1,4 +1,4 @@
-/*	$NetBSD: lfs_segment.c,v 1.321 2026/11/27 07:16:00 perseant Exp $	*/
+/*	$NetBSD: lfs_segment.c,v 1.324 2026/11/30 18:50:30 perseant Exp $	*/
 
 /*-
  * Copyright (c) 1999, 2000, 2001, 2002, 2003 The NetBSD Foundation, Inc.
@@ -60,7 +60,7 @@
  */
 
 #include <sys/cdefs.h>
-__KERNEL_RCSID(0, "$NetBSD: lfs_segment.c,v 1.321 2026/11/27 07:16:00 perseant Exp $");
+__KERNEL_RCSID(0, "$NetBSD: lfs_segment.c,v 1.324 2026/11/30 18:50:30 perseant Exp $");
 
 #ifdef DEBUG
 # define vndebug(vp, str) do {						\
@@ -92,7 +92,6 @@ __KERNEL_RCSID(0, "$NetBSD: lfs_segment.c,v 1.321 2026/11/27 07:16:00 perseant E
 #include <sys/kauth.h>
 #include <sys/syslog.h>
 #include <sys/vnode_impl.h>
-#include <sys/workqueue.h>
 
 #include <miscfs/specfs/specdev.h>
 #include <miscfs/fifofs/fifo.h>
@@ -147,9 +146,6 @@ kcondvar_t	lfs_allclean_wakeup;	/* Cleaner wakeup address. */
 int	lfs_writeindir = 1;		/* whether to flush indir on non-ckp */
 int	lfs_clean_vnhead = 0;		/* Allow freeing to head of vn list */
 int	lfs_dirvcount = 0;		/* # active dirops */
-
-extern struct workqueue *lfs_cluster_wq;
-extern struct workqueue *lfs_super_wq;
 
 /* Statistics Counters */
 int lfs_dostats = 1;
@@ -233,7 +229,7 @@ lfs_vflush(struct vnode *vp)
 	KASSERT(!(ip->i_state & IN_CLEANING));
 
 	/* If we're supposed to flush a freed inode, just toss it */
-	if (ip->i_lfs_iflags & LFSI_DELETED) {
+	if ((ip->i_lfs_iflags & LFSI_DELETED) /* || (ip->i_mode == 0) */) {
 		DLOG((DLOG_VNODE, "lfs_vflush: ino %d freed, not flushing\n",
 		      ip->i_number));
 		/* Drain v_numoutput */
@@ -402,10 +398,7 @@ lfs_vflush(struct vnode *vp)
 	while (vp->v_numoutput > 0) {
 		cv_wait(&vp->v_cv, vp->v_interlock);
 	}
-#if 0
-	/* Depending on calling semantics we might not flush indirects */
 	KASSERT(LIST_FIRST(&vp->v_dirtyblkhd) == NULL);
-#endif
 	KASSERT(vp->v_numoutput == 0);
 	mutex_exit(vp->v_interlock);
 
@@ -433,19 +426,13 @@ lfs_writevnodes_selector(void *cl, struct vnode *vp)
 	KASSERT(mutex_owned(vp->v_interlock));
 
 	/*
-	 * If we are flushing, we have to process this vnode regardless of
-	 * any other considerations.
-	 */
-	if (IS_FLUSHING(c->fs, vp))
-		return true;
-
-	/*
 	 * A vnode being reclaimed will be in state VS_RECLAIMING
 	 * while it attemmpts to get the segment lock.  We hold the
 	 * segment lock, so we must skip these vnodes in order to
 	 * avoid a deadlock.
 	 */
-	if (vip->vi_state != VS_LOADED && vip->vi_state != VS_RECLAIMED)
+	if (vip->vi_state != VS_LOADED && vip->vi_state != VS_RECLAIMED
+	    && !IS_FLUSHING(c->fs, vp))
 	    return false;
 
 	ip = VTOI(vp);
@@ -2197,11 +2184,15 @@ lfs_writeseg(struct lfs *fs, struct segment *sp)
 			      (intmax_t)VTOI(bp->b_vp)->i_lfs_effnblks,
 			      lfs_dino_getblocks(fs, VTOI(bp->b_vp)->i_din)));
 			/* Make a copy we'll make changes to */
-			newbp = lfs_newbuf(fs, bp->b_vp, bp->b_lblkno,
-					   bp->b_bcount, LFS_NB_IBLOCK);
-			newbp->b_blkno = bp->b_blkno;
-			memcpy(newbp->b_data, bp->b_data,
-			       newbp->b_bcount);
+			if (VTOI(bp->b_vp)->i_lfs_iflags & LFSI_DELETED)
+				newbp = bp;
+			else {
+				newbp = lfs_newbuf(fs, bp->b_vp, bp->b_lblkno,
+				    bp->b_bcount, LFS_NB_IBLOCK);
+				newbp->b_blkno = bp->b_blkno;
+				memcpy(newbp->b_data, bp->b_data,
+				    newbp->b_bcount);
+			}
 
 			changed = 0;
 			iblimit = newbp->b_bcount / LFS_BLKPTRSIZE(fs);
@@ -2216,7 +2207,7 @@ lfs_writeseg(struct lfs *fs, struct segment *sp)
 			 * Get rid of the old buffer.  Don't mark it clean,
 			 * though, if it still has dirty data on it.
 			 */
-			if (changed) {
+			if (changed && !(VTOI(bp->b_vp)->i_lfs_iflags & LFSI_DELETED)) {
 				DLOG((DLOG_SEG, "lfs_writeseg: replacing UNWRITTEN(%d):"
 				      " bp = %p newbp = %p\n", changed, bp,
 				      newbp));
@@ -2574,13 +2565,6 @@ lfs_free_aiodone(struct buf *bp)
 static void
 lfs_super_aiodone(struct buf *bp)
 {
-	workqueue_enqueue(lfs_super_wq, (struct work *)bp, NULL);
-}
-
-void
-lfs_super_work(struct work *wk, void *arg)
-{
-	struct buf *bp = (struct buf *)wk;
 	struct lfs *fs;
 
 	fs = bp->b_private;
@@ -2602,13 +2586,6 @@ lfs_super_work(struct work *wk, void *arg)
 static void
 lfs_cluster_aiodone(struct buf *bp)
 {
-	workqueue_enqueue(lfs_cluster_wq, (struct work *)bp, NULL);
-}
-
-void
-lfs_cluster_work(struct work *wk, void *arg)
-{
-	struct buf *bp = (struct buf *)wk;
 	struct lfs_cluster *cl;
 	struct lfs *fs;
 	struct buf *tbp, *fbp;

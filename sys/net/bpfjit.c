@@ -1,4 +1,4 @@
-/*	$NetBSD: bpfjit.c,v 1.50 2026/10/30 21:23:29 alnsn Exp $	*/
+/*	$NetBSD: bpfjit.c,v 1.52 2026/11/29 21:10:58 alnsn Exp $	*/
 
 /*-
  * Copyright (c) 2011-2015 Alexander Nasonov.
@@ -31,9 +31,9 @@
 
 #include <sys/cdefs.h>
 #ifdef _KERNEL
-__KERNEL_RCSID(0, "$NetBSD: bpfjit.c,v 1.50 2026/10/30 21:23:29 alnsn Exp $");
+__KERNEL_RCSID(0, "$NetBSD: bpfjit.c,v 1.52 2026/11/29 21:10:58 alnsn Exp $");
 #else
-__RCSID("$NetBSD: bpfjit.c,v 1.50 2026/10/30 21:23:29 alnsn Exp $");
+__RCSID("$NetBSD: bpfjit.c,v 1.52 2026/11/29 21:10:58 alnsn Exp $");
 #endif
 
 #include <sys/types.h>
@@ -266,11 +266,6 @@ nscratches(bpfjit_hint_t hints)
 
 	if (hints & BJ_HINT_XREG)
 		rv = 4; /* uses BJ_XREG */
-
-#ifdef _KERNEL
-	if (hints & BJ_HINT_LDX)
-		rv = 5; /* uses BJ_TMP3REG */
-#endif
 
 	if (hints & BJ_HINT_COPX)
 		rv = 5; /* uses BJ_TMP3REG */
@@ -671,7 +666,7 @@ emit_cop(struct sljit_compiler *compiler, bpfjit_hint_t hints,
 
 	BJ_ASSERT(bc != NULL && bc->copfuncs != NULL);
 
-	if (hints & BJ_HINT_LDX) {
+	if (hints & BJ_HINT_XREG) {
 		/* save X */
 		status = sljit_emit_op1(compiler,
 		    SLJIT_MOV_U32,
@@ -775,7 +770,7 @@ emit_cop(struct sljit_compiler *compiler, bpfjit_hint_t hints,
 		return status;
 #endif
 
-	if (hints & BJ_HINT_LDX) {
+	if (hints & BJ_HINT_XREG) {
 		/* restore X */
 		status = sljit_emit_op1(compiler,
 		    SLJIT_MOV_U32,

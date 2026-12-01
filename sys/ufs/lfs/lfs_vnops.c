@@ -1,4 +1,4 @@
-/*	$NetBSD: lfs_vnops.c,v 1.358 2026/11/26 23:30:25 perseant Exp $	*/
+/*	$NetBSD: lfs_vnops.c,v 1.360 2026/11/30 18:48:16 perseant Exp $	*/
 
 /*-
  * Copyright (c) 1999, 2000, 2001, 2002, 2003 The NetBSD Foundation, Inc.
@@ -125,7 +125,7 @@
  */
 
 #include <sys/cdefs.h>
-__KERNEL_RCSID(0, "$NetBSD: lfs_vnops.c,v 1.358 2026/11/26 23:30:25 perseant Exp $");
+__KERNEL_RCSID(0, "$NetBSD: lfs_vnops.c,v 1.360 2026/11/30 18:48:16 perseant Exp $");
 
 #ifdef _KERNEL_OPT
 #include "opt_compat_netbsd.h"
