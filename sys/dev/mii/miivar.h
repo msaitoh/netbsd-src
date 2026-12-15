@@ -175,22 +175,22 @@ typedef struct mii_softc mii_softc_t;
 #define	MII_ANEGTICKS_2P5GE	15	/* Rough value */
 
 /* mii_flags */
-#define	MIIF_INITDONE	0x0001		/* has been initialized (mii_data) */
-#define	MIIF_NOISOLATE	0x0002		/* do not isolate the PHY */
-#define	MIIF_NOLOOP	0x0004		/* no loopback capability */
-#define	MIIF_DOINGAUTO	0x0008		/* doing autonegotiation (mii_softc) */
-#define MIIF_AUTOTSLEEP	0x0010		/* use kpause(), not callout() */
-#define MIIF_HAVEFIBER	0x0020		/* from parent: has fiber interface */
-#define	MIIF_HAVE_GTCR	0x0040		/* has 100base-T2/1000base-T CR */
-#define	MIIF_IS_1000X	0x0080		/* is a 1000BASE-X device */
-#define	MIIF_DOPAUSE	0x0100		/* advertise PAUSE capability */
-#define	MIIF_IS_HPNA	0x0200		/* is a HomePNA device */
-#define	MIIF_FORCEANEG	0x0400		/* force auto-negotiation */
-#define	MIIF_PROBING	0x0800		/* PHY probe in-progress */
-#define	MIIF_EXITING	0x1000		/* MII is exiting */
-#define	MIIF_RXID	0x2000		/* add RX delay */
-#define	MIIF_TXID	0x4000		/* add TX delay */
-#define	MIIF_HAVE_CL45	0x8000		/* Clause 45 */
+#define	MIIF_INITDONE	__BIT(0)	/* has been initialized (mii_data) */
+#define	MIIF_NOISOLATE	__BIT(1)	/* do not isolate the PHY */
+#define	MIIF_NOLOOP	__BIT(2)	/* no loopback capability */
+#define	MIIF_DOINGAUTO	__BIT(3)	/* doing autonegotiation (mii_softc) */
+#define MIIF_AUTOTSLEEP	__BIT(4)	/* use kpause(), not callout() */
+#define MIIF_HAVEFIBER	__BIT(5)	/* from parent: has fiber interface */
+#define	MIIF_HAVE_GTCR	__BIT(6)	/* has 100base-T2/1000base-T CR */
+#define	MIIF_IS_1000X	__BIT(7)	/* is a 1000BASE-X device */
+#define	MIIF_DOPAUSE	__BIT(8)	/* advertise PAUSE capability */
+#define	MIIF_IS_HPNA	__BIT(9)	/* is a HomePNA device */
+#define	MIIF_FORCEANEG	__BIT(10)	/* force auto-negotiation */
+#define	MIIF_PROBING	__BIT(11)	/* PHY probe in-progress */
+#define	MIIF_EXITING	__BIT(12)	/* MII is exiting */
+#define	MIIF_RXID	__BIT(13)	/* add RX delay */
+#define	MIIF_TXID	__BIT(14)	/* add TX delay */
+#define	MIIF_HAVE_CL45	__BIT(15)	/* Clause 45 */
 
 #define	MIIF_INHERIT_MASK (MIIF_NOISOLATE | MIIF_NOLOOP | MIIF_AUTOTSLEEP)
 
