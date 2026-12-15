@@ -212,7 +212,7 @@ struct mii_attach_args {
 	uint16_t mii_id1;		/* PHY ID register 1 */
 	uint16_t mii_id2;		/* PHY ID register 2 */
 	uint16_t mii_capmask;		/* capability mask from BMSR */
-	int mii_flags;			/* flags from parent */
+	uint32_t mii_flags;		/* flags from parent */
 };
 typedef struct mii_attach_args mii_attach_args_t;
 
