@@ -190,7 +190,8 @@ typedef struct mii_softc mii_softc_t;
 #define	MIIF_EXITING	__BIT(12)	/* MII is exiting */
 #define	MIIF_RXID	__BIT(13)	/* add RX delay */
 #define	MIIF_TXID	__BIT(14)	/* add TX delay */
-#define	MIIF_HAVE_CL45	__BIT(15)	/* Clause 45 */
+#define	MIIF_HAVE_CL45	__BIT(15)	/* have Clause 45 registers */
+#define	MIIF_CL45_ONLY	__BIT(16)	/* Clause 45 only. No clause 22 regs */
 
 #define	MIIF_INHERIT_MASK (MIIF_NOISOLATE | MIIF_NOLOOP | MIIF_AUTOTSLEEP)
 
