@@ -154,6 +154,8 @@ ukphyattach(device_t parent, device_t self, void *aux)
 
 
 	mii_phy_add_media(sc);
+
+	mii_aprint_flags(sc);
 }
 
 static int
