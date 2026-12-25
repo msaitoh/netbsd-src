@@ -193,6 +193,13 @@ typedef struct mii_softc mii_softc_t;
 #define	MIIF_HAVE_CL45	__BIT(15)	/* have Clause 45 registers */
 #define	MIIF_CL45_ONLY	__BIT(16)	/* Clause 45 only. No clause 22 regs */
 
+#define	MIIF_FLAGBITS	"\20"						\
+	"\1INITDONE"	"\2NOISOLATE"	"\3NOLOOP"	"\4DOINGAUTO"	\
+	"\5AUTOSLEEP"	"\6HAVEFIBER"	"\7HAVE_GTCR"	"\10IS_1000X"	\
+	"\11DOPAUSE"	"\12IS_HPNA"	"\13FORCEANEG"	"\14PROBING"	\
+	"\15EXITING"	"\16RXID"	"\17TXID"	"\20HAVE_CL45"	\
+	"\21CL45_ONLY"
+
 #define	MIIF_INHERIT_MASK (MIIF_NOISOLATE | MIIF_NOLOOP | MIIF_AUTOTSLEEP)
 
 /*
