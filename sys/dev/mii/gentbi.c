@@ -99,6 +99,10 @@ gentbimatch(device_t parent, cfdata_t match, void *aux)
 	int rv;
 	uint16_t bmsr, extsr;
 
+	/* This device is only for devices which has clause 22 registers. */
+	if ((mii->mii_readreg == NULL) || (mii->mii_writereg == NULL))
+		return 0;
+
 	/*
 	 * We match as a generic TBI if:
 	 *
