@@ -1823,3 +1823,13 @@ mii_anar(struct ifmedia_entry *ife)
 
 	return mii_media_table[ife->ifm_data].mm_anar;
 }
+
+void
+mii_aprint_flags(struct mii_softc *sc)
+{
+	device_t dev = sc->mii_dev;
+	u_char buf[256];
+
+	snprintb(buf, sizeof(buf), MIIF_FLAGBITS, sc->mii_flags);
+	aprint_normal_dev(dev, "%s\n", buf);
+}

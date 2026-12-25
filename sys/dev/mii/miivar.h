@@ -37,6 +37,7 @@
 #include <sys/callout.h>
 #include <sys/condvar.h>
 
+#include <dev/mii/mdio.h>
 #include <dev/mii/mii.h>
 #include <dev/mii/mii_verbose.h>
 
@@ -517,6 +518,7 @@ void	mii_pollstat(struct mii_data *);
 void	mii_down(struct mii_data *);
 int	mii_ifmedia_change(struct mii_data *);
 
+void	mii_aprint_flags(struct mii_softc *);
 uint16_t mii_anar(struct ifmedia_entry *);
 
 /* MII must be UNLOCKED */
