@@ -77,6 +77,7 @@ __KERNEL_RCSID(0, "$NetBSD: ukphy.c,v 1.55 2021/06/29 21:03:36 pgoyette Exp $");
 
 #include <dev/mii/mii.h>
 #include <dev/mii/miivar.h>
+#include <dev/mii/mdiovar.h>
 
 static int	ukphymatch(device_t, cfdata_t, void *);
 static void	ukphyattach(device_t, device_t, void *);
@@ -143,7 +144,14 @@ ukphyattach(device_t parent, device_t self, void *aux)
 	if (sc->mii_capabilities & BMSR_EXTSTAT)
 		PHY_READ(sc, MII_EXTSR, &sc->mii_extcapabilities);
 
+	if ((sc->mii_flags & MIIF_HAVE_CL45) != 0)
+		mdio_scanphy(sc);
+
 	mii_unlock(mii);
+
+	if ((sc->mii_flags & MIIF_HAVE_CL45) != 0)
+		mdio_listmmds(sc);
+
 
 	mii_phy_add_media(sc);
 }
