@@ -155,6 +155,7 @@ struct mii_softc {
 	int mii_flags;			/* m: misc. flags; see below */
 	uint16_t mii_capabilities;	/* :: capabilities from BMSR */
 	uint16_t mii_extcapabilities;	/* :: extended caps from EXTSR */
+	uint32_t mii_mdio_mmds;		/* :: MMD existence bitmask */
 	int mii_ticks;			/* m: MII_TICK counter */
 	int mii_anegticks;		/* m: ticks before retrying aneg */
 
@@ -265,6 +266,14 @@ struct mii_media {
 #define MMD_DIRECT_WRITE(p, da, rn, v)					\
 	(*(p)->mii_pdata->mii_mmd_writereg)(device_parent((p)->mii_dev), \
 	    (p)->mii_phy, (da), (rn), (v))
+
+/* Return true if the MMD exists. */
+static inline bool
+mii_mmd_exist(struct mii_softc *sc, u_int mmd)
+{
+
+	return (sc->mii_mdio_mmds & (1 << mmd));
+}
 
 /*
  * Setup MMD indirect access. Set device address and register number.

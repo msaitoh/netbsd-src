@@ -60,6 +60,7 @@ __KERNEL_RCSID(0, "$NetBSD: mii_physubr.c,v 1.104 2026/12/14 15:41:00 msaitoh Ex
 #include <dev/mii/mii.h>
 #include <dev/mii/miidevs.h>
 #include <dev/mii/miivar.h>
+#include <dev/mii/mdio.h>
 
 #ifdef MII_PHYSUBR_DEBUG
 /*
@@ -81,6 +82,7 @@ __KERNEL_RCSID(0, "$NetBSD: mii_physubr.c,v 1.104 2026/12/14 15:41:00 msaitoh Ex
 
 DEV_VERBOSE_DEFINE(mii);
 
+static int	mii_phy_auto_cl45(struct mii_softc *);
 static void	mii_phy_auto_timeout_locked(struct mii_softc *);
 static void	mii_phy_auto_timeout(void *);
 static void	mii_phy_statusmsg(struct mii_softc *);
@@ -214,9 +216,199 @@ mii_phy_setmedia(struct mii_softc *sc)
 		bmcr |= BMCR_LOOP;
 
 	PHY_WRITE(sc, MII_ANAR, anar);
-	if (sc->mii_flags & MIIF_HAVE_GTCR)
+	DPRINT_DF(dev, "ANAR -> %04hx\n", anar);
+	if (sc->mii_flags & MIIF_HAVE_GTCR) {
 		PHY_WRITE(sc, MII_100T2CR, gtcr);
+		DPRINT_DF(dev, "GTCR -> %04hx\n", gtcr);
+	}
 	PHY_WRITE(sc, MII_BMCR, bmcr);
+	DPRINT_DF(dev, "BMCR -> %04hx\n", bmcr);
+}
+
+/*
+ * Execute autonegotiation using with clause 45 registers.
+ * Some configurations related to 10/100/1000 speeds are handled in
+ * mii_phy_auto() although almost all of them can also be controlled via
+ * clause 45 registers.
+ */
+static int
+mii_phy_auto_cl45(struct mii_softc *sc)
+{
+	struct mii_data *mii = sc->mii_pdata;
+	struct ifmedia_entry *ife = mii->mii_media.ifm_cur;
+	device_t dev = sc->mii_dev;
+	uint16_t extablty, mgtan = 0, anctrl, anar1;
+	uint16_t ena = 0;
+	bool ablty_only10g = false;
+	int rv = 0;
+
+	/*
+	 * 0) Get the speed ability from the PMA/PMD register and use it to
+	 * determine the advertise bits. Set all hardware-supported
+	 * advertisement bits into "ena". The fast retrain capability is
+	 * enabled by default.
+	 */
+	rv = mmd_read(sc, MDIO_MMD_PMAPMD, MDIO_PMAPMD_EXTABLTY, &extablty);
+	if (rv != 0) {
+		device_printf(dev,
+		    "failed to read MDIO_PMAPMD_EXTABLTY(rv = %d)\n", rv);
+		return rv;
+	}
+	DPRINT_DF(dev, "PMAPMD extablty = %04hx\n", extablty);
+	if (extablty & PMAPMD_EXTABLTY_2P5G_5G) {
+		uint16_t ablty2;
+
+		rv = mmd_read(sc, MDIO_MMD_PMAPMD,
+		    MDIO_PMAPMD_EXTABLTY_2P5G5G, &ablty2);
+		if (rv != 0) {
+			device_printf(dev,
+			    "failed to read MDIO_PMAPMD_EXTABLTY_2P5G5G"
+			    "(rv = %d)\n", rv);
+			return rv;
+		}
+		DPRINT_DF(dev, "2p5g5gablty = %04hx\n", ablty2);
+		if (ablty2 & PMAPMD_EXTABLTY_2P5G5G_2P5G_T)
+			ena |= AN_MULTGT_ANCTRL_ABILITIES_2P5G_T;
+		if (ablty2 & PMAPMD_EXTABLTY_2P5G5G_5G_T)
+			ena |= AN_MULTGT_ANCTRL_ABILITIES_5G_T;
+	}
+	if (extablty & PMAPMD_EXTABLTY_10G_T)
+		ena |= AN_MULTGT_ANCTRL_ABILITIES_10G_T;
+	if (extablty & PMAPMD_EXTABLTY_25G)
+		ena |= AN_MULTGT_ANCTRL_ABILITIES_25G_T;
+	if (extablty & PMAPMD_EXTABLTY_40G_100G) {
+		uint16_t ablty_40;
+
+		rv = mmd_read(sc, MDIO_MMD_PMAPMD,
+		    MDIO_PMAPMD_EXTABLTY_40G100G, &ablty_40);
+		if (rv != 0) {
+			device_printf(dev,
+			    "failed to read MDIO_PMAPMD_EXTABLTY_40G100G"
+			    "(rv = %d)\n", rv);
+			return rv;
+		}
+		DPRINT_DF(dev, "40G100Gablty = %04hx\n", ablty_40);
+		if (ablty_40 & PMAPMD_EXTABLTY_40G100G_40G_T)
+			ena |= AN_MULTGT_ANCTRL_ABILITIES_40G_T;
+	}
+	if (ena == AN_MULTGT_ANCTRL_ABILITIES_10G_T) {
+		/*
+		 * 10GBASE-T only device! The following flag is used to
+		 * control the loop timing capability.
+		 */
+		ablty_only10g = true;
+	}
+
+	/*
+	 * 1) Modify advertise bits corresponding to the requested media
+	 * type.
+	 */
+	DPRINT_DF(dev, "ena      = %04hx", ena);
+	switch (IFM_SUBTYPE(ife->ifm_media)) {
+	case IFM_AUTO:
+		/* Advertise all abilities. */
+		break;
+	case IFM_40G_T:
+		ena &= AN_MULTGT_ANCTRL_ABILITIES_40G_T;
+		break;
+	case IFM_25G_T:
+		ena &= AN_MULTGT_ANCTRL_ABILITIES_25G_T;
+		break;
+	case IFM_10G_T:
+		ena &= AN_MULTGT_ANCTRL_ABILITIES_10G_T;
+		break;
+	case IFM_5000_T:
+		ena &= AN_MULTGT_ANCTRL_ABILITIES_5G_T;
+		break;
+	case IFM_2500_T:
+		ena &= AN_MULTGT_ANCTRL_ABILITIES_2P5G_T;
+		break;
+	default:
+		ena &= ~AN_MULTGT_ANCTRL_ABILITIES_SPEED;
+		break;
+	}
+	DPRINT(" -> %04hx\n", ena);
+
+	/* 2) Set MDIO_AN_MULTGT_ANCTRL. */
+	rv = mmd_read(sc, MDIO_MMD_AN, MDIO_AN_MULTGT_ANCTRL, &mgtan);
+	if (rv != 0) {
+		device_printf(dev,
+		    "failed to read MDIO_AN_MULTGT_ANCTRL(rv = %d)\n", rv);
+		return rv;
+	}
+	DPRINT_DF(dev, "mmd %d reg %d mgtan = %04hx",
+	    MDIO_MMD_AN, MDIO_AN_MULTGT_ANCTRL, mgtan);
+	mgtan &= ~AN_MULTGT_ANCTRL_ABILITIES_SPEED;
+	mgtan |= ena;
+	/*
+	 * On 10GBASE-T, the loop timing is optional. The function is mandatory
+	 * for 2.5G, 5G and 40G. See table 126.16 "2.5GBASE-T and 5GBASE-T
+	 * Base and Next Page bit assignments" in IEEE 802.3-2022 126.6.1.2
+	 * "2.5GBBASE-T and 5GBASE-T Auto-Negotiation page use".
+	 *
+	 * We can't know if the loop timing function is implemented on the
+	 * 10GBASE-T only device (IEEE 802.3-2022 55.1.2.2
+	 * "Major capabilities/options"). Don't modify the capability bit on
+	 * such devices to use the default value.
+	 */
+	if (!ablty_only10g)
+		mgtan |= AN_MULTGT_ANCTRL_10G_T_LT;
+	DPRINT(" -> %04hx (rv = %d)\n", mgtan, rv);
+	rv = mmd_write(sc, MDIO_MMD_AN, MDIO_AN_MULTGT_ANCTRL, mgtan);
+	if (rv != 0) {
+		device_printf(dev,
+		    "failed to write MDIO_AN_MULTGT_ANCTRL(rv = %d)\n", rv);
+		return rv;
+	}
+
+	/*
+	 * 3) Set MDIO_AN_ADVERT1.
+	 * If the clause 22's ANAR register exists, MDIO_AN_ADVERT1 is
+	 * the copy of the ANAR. It's already set in mii_phy_auto().
+	 */
+	rv = mmd_read(sc, MDIO_MMD_AN, MDIO_AN_ADVERT1, &anar1);
+	if (rv != 0) {
+		device_printf(dev,
+		    "failed to read MDIO_AN_ADVERT1(rv = %d)\n", rv);
+		return rv;
+	}
+	DPRINT_DF(dev, "mmd %d reg %d anar1 = %04x",
+	    MDIO_MMD_AN, MDIO_AN_ADVERT1, anar1);
+	if ((sc->mii_flags & MIIF_DOPAUSE) != 0) {
+		/*
+		 * The location of pause bits for 1000BASE-X is different
+		 * from others, but clause 45 doesn't support 1000BASE-X.
+		 */
+		anar1 |= ANAR_PAUSE_TOWARDS;
+	}
+
+	anar1 |= ANAR_XNP; /* Set to send capabilityes in the XNP message. */
+	DPRINT(" -> %04hx (rv = %d)\n", anar1, rv);
+	rv = mmd_write(sc, MDIO_MMD_AN, MDIO_AN_ADVERT1, anar1);
+	if (rv != 0) {
+		device_printf(dev,
+		    "failed to write MDIO_AN_ADVERT1(rv = %d)\n", rv);
+		return rv;
+	}
+
+	/* 4) Do autonegotiation. */
+	rv = mmd_read(sc, MDIO_MMD_AN, MDIO_AN_CTRL1, &anctrl);
+	if (rv != 0) {
+		device_printf(dev, "failed to read MDIO_AN_CTRL1(rv = %d)\n",
+			rv);
+		return rv;
+	}
+	DPRINT_DF(dev, "anctrl = %04hx", anctrl);
+	anctrl |= AN_CTRL1_AUTOEN | AN_CTRL1_STARTNEG;
+	DPRINT(" -> %04hx (rv = %d)\n", anctrl, rv);
+	rv = mmd_write(sc, MDIO_MMD_AN, MDIO_AN_CTRL1, anctrl);
+	if (rv != 0) {
+		device_printf(dev, "failed to write MDIO_AN_CTRL1(rv = %d)\n",
+			rv);
+		return rv;
+	}
+
+	return rv;
 }
 
 /* Setup autonegotiation and start it. */
@@ -225,6 +417,7 @@ mii_phy_auto(struct mii_softc *sc)
 {
 	struct mii_data *mii = sc->mii_pdata;
 	struct ifmedia_entry *ife = mii->mii_media.ifm_cur;
+	device_t dev = sc->mii_dev;
 
 	KASSERT(mii_locked(mii));
 
@@ -249,6 +442,7 @@ mii_phy_auto(struct mii_softc *sc)
 
 			PHY_WRITE(sc, MII_ANAR, anar);
 		} else {
+			u_int subtype = IFM_SUBTYPE(ife->ifm_media);
 			uint16_t anar;
 
 			anar = BMSR_MEDIA_TO_ANAR(sc->mii_capabilities) |
@@ -263,30 +457,91 @@ mii_phy_auto(struct mii_softc *sc)
 			}
 
 			/*
-			 *  For 1000-base-T, autonegotiation must be enabled,
-			 * but if we're not set to auto, only advertise
-			 * 1000-base-T with the link partner.
+			 *  Autonegotiation is mandatory for 1000BASE-T and
+			 * higher-speed BASE-T. When the media type is not set
+			 * to auto, only the selected capability is advertised
+			 * to the link partner.
 			 */
-			if (IFM_SUBTYPE(ife->ifm_media) == IFM_1000_T) {
+
+			switch (subtype) {
+			case IFM_AUTO:
+				/* Pass all abilities. */
+				break;
+#if 1
+			/*
+			 * These three cases will be used when mii_phy_auto()
+			 * can be used for 10/100 Mbps. Those cases don't
+			 * occur at present.
+			 */
+			case IFM_10_T:
+				anar &= ~(ANAR_T4 | ANAR_TX_FD | ANAR_TX);
+				break;
+			case IFM_100_T4:
+				anar &= ~(ANAR_TX_FD | ANAR_TX |
+				    ANAR_10_FD | ANAR_10);
+				break;
+			case IFM_100_TX:
+				anar &= ~(ANAR_T4 | ANAR_10_FD | ANAR_10);
+				break;
+#endif
+			default:
+				/*
+				 * The speed bits in the ANAR register are only
+				 * for 10/100.
+				 */
 				anar &= ~(ANAR_T4 | ANAR_TX_FD | ANAR_TX |
 				    ANAR_10_FD | ANAR_10);
+				break;
 			}
 
 			PHY_WRITE(sc, MII_ANAR, anar);
+			DPRINT_DF(dev, "ANAR -> %04hx\n", anar);
 			if (sc->mii_flags & MIIF_HAVE_GTCR) {
 				uint16_t gtcr = 0;
 
-				if (sc->mii_extcapabilities & EXTSR_1000TFDX)
-					gtcr |= GTCR_ADV_1000TFDX;
-				if (sc->mii_extcapabilities & EXTSR_1000THDX)
-					gtcr |= GTCR_ADV_1000THDX;
+				if ((subtype == IFM_AUTO) ||
+				    (subtype == IFM_1000_T)) {
+					if (sc->mii_extcapabilities & EXTSR_1000TFDX)
+						gtcr |= GTCR_ADV_1000TFDX;
+					if (sc->mii_extcapabilities & EXTSR_1000THDX)
+						gtcr |= GTCR_ADV_1000THDX;
+				} else {
+					/*
+					 * Exclude 1000BASE-T if the media
+					 * is not fixed to it.
+					 */
+					gtcr &= ~(GTCR_ADV_1000TFDX | \
+					    GTCR_ADV_1000THDX);
+				}
 
 				PHY_WRITE(sc, MII_100T2CR, gtcr);
+				DPRINT_DF(dev, "GTCR -> %04hx\n", gtcr);
+			}
+
+			if (mii_mmd_exist(sc, MDIO_MMD_AN)) {
+				int rv;
+
+				rv = mii_phy_auto_cl45(sc);
+				if (rv != 0) {
+					device_printf(dev,
+					    "mii_phy_auto_cl45() failed\n");
+					/*
+					 * Continue. It's not required to
+					 * break or return.
+					 */
+				}
+				/*
+				 * Restarting autonegotiation is done in the
+				 * above function, so it's not required to
+				 * modify the BMCR register.
+				 */
+				goto finish;
 			}
 		}
 		PHY_WRITE(sc, MII_BMCR, BMCR_AUTOEN | BMCR_STARTNEG);
 	}
 
+finish:
 	/*
 	 * Just let it finish asynchronously.  This is for the benefit of
 	 * the tick handler driving autonegotiation.  Don't want 500ms
