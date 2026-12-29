@@ -1,20 +1,12 @@
-# $NetBSD: Makefile,v 1.18 2025/10/19 00:59:59 riastradh Exp $
+# $NetBSD: Makefile,v 1.20 2026/12/26 16:12:02 riastradh Exp $
 
 .include <bsd.own.mk>
 
-SUBDIR+=bf bn cast conf des dh dsa ec engine evp hmac \
+SUBDIR+=bf bn cast conf des dh dsa ec ecdsa engine evp hmac \
 	rc2 rc4 rsa srp threads
-
-.if ${HAVE_OPENSSL} <= 11
-SUBDIR+= ecdh ecdsa md2
-.endif
 
 SUBDIR+=idea mdc2
 SUBDIR+=rc5
-
-.if ${HAVE_OPENSSL} == 10
-SUBDIR += lhash sha x509v3
-.endif
 
 TESTSDIR=	${TESTSBASE}/crypto/libcrypto
 
@@ -22,9 +14,6 @@ TESTS_C+=		t_sha512trunc
 DPADD.t_sha512trunc+=	${LIBCRYPTO}
 LDADD.t_sha512trunc+=	-lcrypto
 
-.if ${HAVE_OPENSSL} == 10
-TESTS_SH=	t_certs
-.endif
 TESTS_SH+=	t_ciphers
 TESTS_SH+=	t_hashes
 TESTS_SH+=	t_libcrypto

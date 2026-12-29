@@ -1,4 +1,4 @@
-/*	$NetBSD: locore.S,v 1.112 2026/12/01 18:23:30 skrll Exp $	*/
+/*	$NetBSD: locore.S,v 1.114 2026/12/26 08:08:30 skrll Exp $	*/
 
 /*
  * Copyright (c) 2017 Ryo Shimizu
@@ -37,7 +37,7 @@
 #include <aarch64/asm.h>
 #include "assym.h"
 
-RCSID("$NetBSD: locore.S,v 1.112 2026/12/01 18:23:30 skrll Exp $")
+RCSID("$NetBSD: locore.S,v 1.114 2026/12/26 08:08:30 skrll Exp $")
 
 #ifdef AARCH64_DEVICE_MEM_NONPOSTED
 #define	MAIR_DEVICE_MEM		MAIR_DEVICE_nGnRnE
@@ -124,6 +124,7 @@ ASENTRY_NP(aarch64_start)
 
 	PRINT("boot NetBSD/aarch64\n")
 
+#if defined(DEBUG_LOCORE)
 	bl	1f
 1:	DPRINTREG("PC               = ", lr)
 	DPRINTREG("SP               = ", sp)
@@ -153,14 +154,17 @@ ASENTRY_NP(aarch64_start)
 	DPRINTSREG("ID_AA64ISAR1_EL1 = ", id_aa64isar1_el1)
 	DPRINTSREG("ID_AA64MMFR0_EL1 = ", id_aa64mmfr0_el1)
 	DPRINTSREG("ID_AA64MMFR1_EL1 = ", id_aa64mmfr1_el1)
+#endif /* DEBUG_LOCORE */
 
 #ifdef LOCORE_EL2
 	VPRINT("Drop to EL1...")
 # include <aarch64/aarch64/locore_el2.S>
 	VPRINT("OK\n")
+#if defined(DEBUG_LOCORE)
 	mrs	x20, CurrentEL
 	lsr	x20, x20, #2
 	DPRINTREG("CurrentEL        = ", x20)
+#endif /* DEBUG_LOCORE */
 #endif /* LOCORE_EL2 */
 
 	bl	mmu_disable
@@ -213,14 +217,6 @@ vstart:
 	msr	tpidr_el1, x0
 	DPRINTREG("curlwp           = ", x0);
 
-	/* init HAFDBS if supported */
-	mov	x0, #1
-	bl	aarch64_hafdbs_init
-
-	/* init PAN if supported */
-	mov	x0, #1
-	bl	aarch64_pan_init
-
 	/* init PAC if supported */
 	mov	x0, #1
 	bl	aarch64_pac_init
@@ -234,20 +230,15 @@ vstart:
 
 	adrl	x19, cpu_info_store	/* curcpu (&cpu_info_store[0] */
 
-	mov	x0, x19
-	bl	cpu_setup_id
+	mov	x0, #0
+	bl	cpu_init_processor
 
-	/* set topology information */
-	mov	x0, x19
-	mrs	x1, mpidr_el1
-	mov	x2, #0
-	bl	arm_cpu_topology_set
-
-	/* get and parse the cache configuration */
-	mov	x0, x19
-	bl	aarch64_getcacheinfo
-	mov	x0, x19
-	bl	aarch64_parsecacheinfo
+	/*
+	 * cpu_init_processor does not call aarch64_parsecacheinfo
+	 * as it needs to be updated for concrrent updates.
+	 */
+	mov     x0, x19
+	bl      aarch64_parsecacheinfo
 
 #ifdef KASAN
 	adrl	x0, lwp0uspace
@@ -424,6 +415,7 @@ ENTRY_NP(cpu_mpstart)
 	adrl	x0, bootstk
 	add	sp, x0, x1  /* sp = bootstk + (BOOT_AP_STACKSIZE * cpuindex) */
 
+#if defined(DEBUG_LOCORE)
 	bl	1f
 1:	CPU_DPRINTREG("PC               = ", lr)
 	CPU_DPRINTREG("SP               = ", sp)
@@ -449,15 +441,17 @@ ENTRY_NP(cpu_mpstart)
 	CPU_DPRINTSREG("ID_AA64ISAR1_EL1 = ", id_aa64isar1_el1)
 	CPU_DPRINTSREG("ID_AA64MMFR0_EL1 = ", id_aa64mmfr0_el1)
 	CPU_DPRINTSREG("ID_AA64MMFR1_EL1 = ", id_aa64mmfr1_el1)
-
+#endif /* DEBUG_LOCORE */
 
 #ifdef LOCORE_EL2
 	CPU_DPRINT("Drop to EL1...\n")
 	bl	drop_to_el1
 	CPU_DPRINT("Drop to EL1 OK\n")
+#if defined(DEBUG_LOCORE)
 	mrs	x20, CurrentEL
 	lsr	x20, x20, #2
 	CPU_DPRINTREG("CurrentEL        = ", x20)
+#endif /* DEBUG_LOCORE */
 #endif /* LOCORE_EL2 */
 
 	bl	mmu_disable
@@ -550,14 +544,6 @@ mp_vstart:
 	ldr	x2, [x1, #L_PCB]	/* x2 = lwp_getpcb(idlelwp) */
 	add	x2, x2, #(UPAGES * PAGE_SIZE)
 	sub	sp, x2, #TF_SIZE	/* sp = pcb + USPACE - TF_SIZE */
-
-	/* init HAFDBS if supported */
-	mov	x0, #0
-	bl	aarch64_hafdbs_init
-
-	/* init PAN if supported */
-	mov	x0, #0
-	bl	aarch64_pan_init
 
 	/* init PAC if supported */
 	mov	x0, #0

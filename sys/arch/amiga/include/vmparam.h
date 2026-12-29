@@ -1,4 +1,4 @@
-/*	$NetBSD: vmparam.h,v 1.56 2026/05/03 19:10:40 thorpej Exp $	*/
+/*	$NetBSD: vmparam.h,v 1.58 2026/12/24 22:44:11 thorpej Exp $	*/
 
 /*
  * Copyright (c) 1988 University of Utah.
@@ -44,30 +44,6 @@
 #if defined(_KERNEL) && !defined(_MODULE)
 
 /*
- * Virtual memory related constants, all in bytes
- * XXX Dunno why we would do these any differently from the
- * XXX other 68k platforms, but then again we have an odd-ball
- * XXX VM_MAX_ADDRESS / USRSTACK.  WHY?
- */
-#ifndef MAXTSIZ
-#define	MAXTSIZ		(32*1024*1024)		/* max text size */
-#endif
-#ifndef DFLDSIZ
-#define	DFLDSIZ		(64*1024*1024)		/* initial data size limit */
-#endif
-#ifndef MAXDSIZ
-#define	MAXDSIZ		(224*1024*1024)		/* max data size */
-#endif
-#ifndef	DFLSSIZ
-#define	DFLSSIZ		(2*1024*1024)		/* initial stack size limit */
-#endif
-#ifndef	MAXSSIZ
-#define	MAXSSIZ		(32*1024*1024)		/* max stack size */
-#endif
-
-#define	VM_MAX_ADDRESS	0x1E000000
-
-/*
  * Our bootloader currently passes up to 16 segments (but this is variable)
  * Normally, the biggest of them is used for the kernel, and the kernel
  * segment is given to VM first.
@@ -85,6 +61,10 @@
 #define VM_NFREELIST		2
 #define VM_FREELIST_DEFAULT	0
 #define VM_FREELIST_ZORROII	1
+
+#define	VM_PHYS_SEG_TO_FREELIST(s) \
+	((phys_seg_list[(s)].ps_avail_start & 0xff000000)	\
+	 ? VM_FREELIST_DEFAULT : VM_FREELIST_ZORROII)
 
 #endif /* _KERNEL && !_MODULE */
 

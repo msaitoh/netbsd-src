@@ -1,4 +1,4 @@
-/* $NetBSD: engine.c,v 1.31 2026/11/16 17:36:40 christos Exp $ */
+/* $NetBSD: engine.c,v 1.34 2026/12/17 01:40:01 riastradh Exp $ */
 
 /*-
  * SPDX-License-Identifier: BSD-3-Clause
@@ -41,8 +41,9 @@
 #ifdef __FBSDID
 __FBSDID("$FreeBSD: head/lib/libc/regex/engine.c 368358 2020-12-05 03:16:05Z kevans $");
 #endif
-__RCSID("$NetBSD: engine.c,v 1.31 2026/11/16 17:36:40 christos Exp $");
+__RCSID("$NetBSD: engine.c,v 1.34 2026/12/17 01:40:01 riastradh Exp $");
 
+#include <inttypes.h>
 #include <stdbool.h>
 
 /*
@@ -155,6 +156,10 @@ static const char *pchar(int ch);
 #define	SP(t, s, c)	/* nothing */
 #define	AT(t, p1, p2, s1, s2)	/* nothing */
 #define	NOTE(s)	/* nothing */
+#endif
+
+#ifndef NDEBUG
+#define	nope	0
 #endif
 
 /*
@@ -423,6 +428,12 @@ matcher(struct re_guts *g,
 
 		/* despite initial appearances, there is no match here */
 		NOTE("false alarm");
+		/* shouldn't be _past_ the stop, but if we're _at_ it, bail */
+		assert(m->coldp <= stop);
+		if (m->coldp >= stop) {
+			error = REG_NOMATCH;
+			goto done;
+		}
 		/* recycle starting later */
 		start = m->coldp + XMBRTOWC(NULL, m->coldp,
 		    (size_t)(stop - m->coldp), &m->mbs, 0);
@@ -513,6 +524,7 @@ dissect(
 			assert(nope);
 			break;
 		case OCHAR:
+			assert(sp < stop);
 			sp += XMBRTOWC(NULL, sp, (size_t)(stop - start),
 			    &m->mbs, 0);
 			break;
@@ -527,6 +539,7 @@ dissect(
 			break;
 		case OANY:
 		case OANYOF:
+			assert(sp < stop);
 			sp += XMBRTOWC(NULL, sp, (size_t)(stop - start),
 			    &m->mbs, 0);
 			break;
@@ -639,12 +652,12 @@ dissect(
 			break;
 		case OLPAREN:
 			i = OPND(m->g->strip[ss]);
-			assert(0 < i && i <= m->g->nsub);
+			assert(0 < i && (size_t)i <= m->g->nsub);
 			m->pmatch[i].rm_so = sp - m->offp;
 			break;
 		case ORPAREN:
 			i = OPND(m->g->strip[ss]);
-			assert(0 < i && i <= m->g->nsub);
+			assert(0 < i && (size_t)i <= m->g->nsub);
 			m->pmatch[i].rm_eo = sp - m->offp;
 			break;
 		default:		/* uh oh */
@@ -709,7 +722,8 @@ backref(
 	for (ss = startst; !hard && ss < stopst; ss++)
 		switch (OP(s = m->g->strip[ss])) {
 		case OCHAR:
-			if (sp == stop)
+			assert(sp <= stop);
+			if (sp >= stop)
 				return(NULL);
 			sp += XMBRTOWC(&wc, sp, (size_t)(stop - sp),
 			    &m->mbs, BADCHAR);
@@ -717,7 +731,8 @@ backref(
 				return(NULL);
 			break;
 		case OANY:
-			if (sp == stop)
+			assert(sp <= stop);
+			if (sp >= stop)
 				return(NULL);
 			sp += XMBRTOWC(&wc, sp, (size_t)(stop - sp),
 			    &m->mbs, BADCHAR);
@@ -725,7 +740,8 @@ backref(
 				return (NULL);
 			break;
 		case OANYOF:
-			if (sp == stop)
+			assert(sp <= stop);
+			if (sp >= stop)
 				return (NULL);
 			cs = &m->g->sets[OPND(s)];
 			sp += XMBRTOWC(&wc, sp, (size_t)(stop - sp),
@@ -816,14 +832,14 @@ backref(
 	switch (OP(s)) {
 	case OBACK_:		/* the vilest depths */
 		i = OPND(s);
-		assert(0 < i && i <= m->g->nsub);
+		assert(0 < i && (size_t)i <= m->g->nsub);
 		if (m->pmatch[i].rm_eo == -1)
 			return(NULL);
 		assert(m->pmatch[i].rm_so != -1);
 		len = (size_t)(m->pmatch[i].rm_eo - m->pmatch[i].rm_so);
 		if (len == 0 && rec++ > MAX_RECURSION)
 			return(NULL);
-		assert(stop - m->beginp >= len);
+		assert(stop >= m->beginp && (size_t)(stop - m->beginp) >= len);
 		if (sp > stop - len)
 			return(NULL);	/* not enough left to match */
 		ssp = m->offp + (size_t)m->pmatch[i].rm_so;
@@ -876,7 +892,7 @@ backref(
 		break;
 	case OLPAREN:		/* must undo assignment if rest fails */
 		i = OPND(s);
-		assert(0 < i && i <= m->g->nsub);
+		assert(0 < i && (size_t)i <= m->g->nsub);
 		offsave = m->pmatch[i].rm_so;
 		m->pmatch[i].rm_so = sp - m->offp;
 		dp = backref(m, sp, stop, ss+1, stopst, lev, rec);
@@ -886,7 +902,7 @@ backref(
 		return(NULL);
 	case ORPAREN:		/* must undo assignment if rest fails */
 		i = OPND(s);
-		assert(0 < i && i <= m->g->nsub);
+		assert(0 < i && (size_t)i <= m->g->nsub);
 		offsave = m->pmatch[i].rm_eo;
 		m->pmatch[i].rm_eo = sp - m->offp;
 		dp = backref(m, sp, stop, ss+1, stopst, lev, rec);
@@ -947,7 +963,8 @@ walk(struct match *m, const char *start, const char *stop, sopno startst,
 		/* next character */
 		lastc = c;
 		sflags = 0;
-		if (p == m->endp) {
+		assert(p <= m->endp);
+		if (p >= m->endp) {
 			c = OUT;
 			clen = 0;
 		} else
@@ -1039,10 +1056,11 @@ walk(struct match *m, const char *start, const char *stop, sopno startst,
 	if (fast) {
 		assert(matchp != NULL);
 		m->coldp = matchp;
-		if (ISSET(st, stopst))
+		if (ISSET(st, stopst)) {
+			assert(p <= stop);
 			return (p + XMBRTOWC(NULL, p, (size_t)(stop - p),
 			    &m->mbs, 0));
-		else
+		} else
 			return (NULL);
 	} else
 		return (matchp);
@@ -1087,7 +1105,7 @@ step(struct re_guts *g,
 			break;
 		case OCHAR:
 			/* only characters can match */
-			assert(!NONCHAR(ch) || ch != OPND(s));
+			assert(!NONCHAR(ch) || ch != (wint_t)OPND(s));
 			if (ch == (wint_t)OPND(s))
 				FWD(aft, bef, 1);
 			break;
@@ -1225,7 +1243,7 @@ print(struct match *m,
 		fprintf(d, " %s", pchar(ch));
 	for (i = 0; i < g->nstates; i++)
 		if (ISSET(st, i)) {
-			fprintf(d, "%s%lu", (first) ? "\t" : ", ", i);
+			fprintf(d, "%s%"PRIuSOPNO, (first) ? "\t" : ", ", i);
 			first = 0;
 		}
 	fprintf(d, "\n");

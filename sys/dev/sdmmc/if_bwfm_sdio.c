@@ -1,4 +1,4 @@
-/* $NetBSD: if_bwfm_sdio.c,v 1.34 2026/06/15 06:28:55 skrll Exp $ */
+/* $NetBSD: if_bwfm_sdio.c,v 1.47 2026/12/23 22:14:29 jmcneill Exp $ */
 /* $OpenBSD: if_bwfm_sdio.c,v 1.1 2017/10/11 17:19:50 patrick Exp $ */
 /*
  * Copyright (c) 2010-2016 Broadcom Corporation
@@ -94,11 +94,15 @@ struct bwfm_sdio_softc {
 
 	uint8_t			sc_tx_seq;
 	uint8_t			sc_tx_max_seq;
+#define TXCTL_CREDITS		2
 	int			sc_tx_count;
 #define TXCOUNT_MAX		64
 #define TXCOUNT_BURST		32
-	MBUFQ_HEAD()		sc_tx_queue;
-	bool			sc_tx_stalled;
+	MBUFQ_HEAD()		sc_txctrl_queue;
+	MBUFQ_HEAD()		sc_txdata_queue;
+	uint32_t		sc_eapol_pending;
+	kcondvar_t		sc_eapol_cv;
+#define	EAPOL_DRAIN_MS		1000
 
 	uint8_t			sc_rx_seq;
 	struct mbuf		*sc_rxctl_queue;
@@ -126,7 +130,7 @@ static void	bwfm_sdio_attachhook(device_t);
 #ifdef FDT
 static int	bwfm_fdt_find_phandle(device_t, device_t);
 #endif
-static const char *bwfm_get_model(void);
+static const char *bwfm_get_model(device_t);
 
 static void	bwfm_sdio_backplane(struct bwfm_sdio_softc *, uint32_t);
 static uint8_t	bwfm_sdio_read_1(struct bwfm_sdio_softc *, uint32_t);
@@ -183,12 +187,14 @@ static int	bwfm_sdio_txcheck(struct bwfm_softc *);
 static int	bwfm_sdio_txdata(struct bwfm_softc *, struct mbuf **);
 static int	bwfm_sdio_txctl(struct bwfm_softc *, char *, size_t);
 static int	bwfm_sdio_rxctl(struct bwfm_softc *, char *, size_t *);
+static void	bwfm_sdio_eapol_drain(struct bwfm_softc *);
 
 static int	bwfm_sdio_tx_ok(struct bwfm_sdio_softc *);
+static int	bwfm_sdio_tx_dataok(struct bwfm_sdio_softc *);
 static void	bwfm_sdio_tx_frames(struct bwfm_sdio_softc *);
 static void	bwfm_sdio_tx_ctrlframe(struct bwfm_sdio_softc *,
 		    struct mbuf *);
-static void	bwfm_sdio_tx_dataframe(struct bwfm_sdio_softc *,
+static int	bwfm_sdio_tx_dataframe(struct bwfm_sdio_softc *,
 		    struct mbuf *);
 
 static void	bwfm_sdio_rx_frames(struct bwfm_sdio_softc *);
@@ -268,6 +274,7 @@ static const struct bwfm_bus_ops bwfm_sdio_bus_ops = {
 	.bs_txdata = bwfm_sdio_txdata,
 	.bs_txctl = bwfm_sdio_txctl,
 	.bs_rxctl = bwfm_sdio_rxctl,
+	.bs_eapol_drain = bwfm_sdio_eapol_drain,
 };
 
 static const struct bwfm_buscore_ops bwfm_sdio_buscore_ops = {
@@ -383,13 +390,15 @@ bwfm_sdio_attach(device_t parent, device_t self, void *aux)
 
 	mutex_init(&sc->sc_lock, MUTEX_DEFAULT, IPL_NONE);
 	cv_init(&sc->sc_rxctl_cv, "bwfmctl");
+	cv_init(&sc->sc_eapol_cv, "bwfmeap");
 
 	sdmmc_init_task(&sc->sc_task, bwfm_sdio_task, sc);
 
 	sc->sc_bounce_size = 64 * 1024;
 	sc->sc_bounce_buf = kmem_alloc(sc->sc_bounce_size, KM_SLEEP);
 	sc->sc_tx_seq = 0xff;
-	MBUFQ_INIT(&sc->sc_tx_queue);
+	MBUFQ_INIT(&sc->sc_txctrl_queue);
+	MBUFQ_INIT(&sc->sc_txdata_queue);
 	sc->sc_rxctl_queue = NULL;
 
 	sc->sc_sf_size = (sf->sc->sc_function_count + 1)
@@ -423,6 +432,7 @@ bwfm_sdio_attach(device_t parent, device_t self, void *aux)
 		aprint_error_dev(self, "cannot attach chip\n");
 		goto err;
 	}
+	sc->sc_sc.sc_is_sdio = true;
 
 	sc->sc_cc = bwfm_chip_get_core(&sc->sc_sc, BWFM_AGENT_CORE_CHIPCOMMON);
 	if (sc->sc_cc == NULL) {
@@ -486,7 +496,7 @@ bwfm_sdio_attachhook(device_t self)
 
 	bwfm_firmware_context_init(&fwctx,
 	    bwfm->sc_chip.ch_chip, bwfm->sc_chip.ch_chiprev,
-	    bwfm_get_model(),
+	    bwfm_get_model(self),
 	    BWFM_FWREQ(BWFM_FILETYPE_UCODE)
 	    | BWFM_FWREQ(BWFM_FILETYPE_NVRAM)
 	    | BWFM_FWOPT(BWFM_FILETYPE_CLM)
@@ -629,10 +639,11 @@ bwfm_fdt_find_phandle(device_t self, device_t parent)
 #endif
 
 static const char *
-bwfm_get_model(void)
+bwfm_get_model(device_t self)
 {
+	const char *model = NULL;
+
 #ifdef FDT
-	const char *model;
 	int phandle;
 
 	phandle = OF_finddevice("/");
@@ -641,11 +652,14 @@ bwfm_get_model(void)
 	    (model != NULL && strcmp(model, "netbsd,generic-acpi") == 0)) {
 		model = pmf_get_platform("system-product");
 	}
+#endif
+
+	if (model == NULL) {
+		prop_dictionary_get_string(device_properties(self),
+		    "model", &model);
+	}
 
 	return model;
-#else
-	return NULL;
-#endif
 }
 
 static int
@@ -674,6 +688,7 @@ bwfm_sdio_detach(device_t self, int flags)
 	kmem_free(sc->sc_sf, sc->sc_sf_size);
 	kmem_free(sc->sc_bounce_buf, sc->sc_bounce_size);
 
+	cv_destroy(&sc->sc_eapol_cv);
 	cv_destroy(&sc->sc_rxctl_cv);
 	mutex_destroy(&sc->sc_lock);
 
@@ -1051,12 +1066,17 @@ bwfm_sdio_stop(struct bwfm_softc *bwfm)
 	struct mbuf *m;
 
 	mutex_enter(&sc->sc_lock);
-	while (MBUFQ_FIRST(&sc->sc_tx_queue)) {
-		MBUFQ_DEQUEUE(&sc->sc_tx_queue, m);
+	while (MBUFQ_FIRST(&sc->sc_txctrl_queue)) {
+		MBUFQ_DEQUEUE(&sc->sc_txctrl_queue, m);
 		m_freem(m);
 	}
-	sc->sc_tx_seq = 0;
-	sc->sc_tx_max_seq = 1;
+	while (MBUFQ_FIRST(&sc->sc_txdata_queue)) {
+		MBUFQ_DEQUEUE(&sc->sc_txdata_queue, m);
+		m_freem(m);
+	}
+	sc->sc_tx_count = 0;
+	sc->sc_eapol_pending = 0;
+	cv_broadcast(&sc->sc_eapol_cv);
 	mutex_exit(&sc->sc_lock);
 }
 
@@ -1074,6 +1094,31 @@ bwfm_sdio_txcheck(struct bwfm_softc *bwfm)
 	return error;
 }
 
+static bool
+bwfm_sdio_is_eapol(struct mbuf *m)
+{
+	struct ether_header *eh = mtod(m, struct ether_header *);
+
+	return eh->ether_type == htons(ETHERTYPE_PAE);
+}
+
+static void
+bwfm_sdio_eapol_drain(struct bwfm_softc *bwfm)
+{
+	struct bwfm_sdio_softc *sc = (void *)bwfm;
+	int error = 0;
+
+	mutex_enter(&sc->sc_lock);
+	while (sc->sc_eapol_pending > 0 && error == 0) {
+		error = cv_timedwait(&sc->sc_eapol_cv, &sc->sc_lock,
+		    mstohz(EAPOL_DRAIN_MS));
+	}
+	if (sc->sc_eapol_pending != 0) {
+		printf("%s: timeout waiting for %u EAPOL frame(s)\n",
+		    DEVNAME(sc), sc->sc_eapol_pending);
+	}
+	mutex_exit(&sc->sc_lock);
+}
 
 static int
 bwfm_sdio_txdata(struct bwfm_softc *bwfm, struct mbuf **mp)
@@ -1086,8 +1131,10 @@ bwfm_sdio_txdata(struct bwfm_softc *bwfm, struct mbuf **mp)
 		return ENOBUFS;
 	}
 
-	sc->sc_tx_count++;
-	MBUFQ_ENQUEUE(&sc->sc_tx_queue, *mp);
+	if (bwfm_sdio_is_eapol(*mp)) {
+		sc->sc_eapol_pending++;
+	}
+	MBUFQ_ENQUEUE(&sc->sc_txdata_queue, *mp);
 	mutex_exit(&sc->sc_lock);
 
 	bwfm_sdio_intr1(sc, "sdio_txdata");
@@ -1119,7 +1166,7 @@ bwfm_sdio_txctl(struct bwfm_softc *bwfm, char *buf, size_t len)
 	m->m_len = len;
 
 	mutex_enter(&sc->sc_lock);
-	MBUFQ_ENQUEUE(&sc->sc_tx_queue, m);
+	MBUFQ_ENQUEUE(&sc->sc_txctrl_queue, m);
 	mutex_exit(&sc->sc_lock);
 
 	bwfm_sdio_intr1(sc, "sdio_txctl");
@@ -1501,7 +1548,8 @@ bwfm_sdio_intr(void *v)
 {
 	struct bwfm_sdio_softc *sc = v;
 
-	return bwfm_sdio_intr1(sc, "sdio_intr");
+	bwfm_sdio_task(sc);
+	return 1;
 }
 
 static void
@@ -1537,8 +1585,16 @@ bwfm_sdio_task1(struct bwfm_sdio_softc *sc)
 
 	intstat = bwfm_sdio_dev_read(sc, BWFM_SDPCMD_INTSTATUS);
 	DPRINTF(("%s: intstat 0x%" PRIx32 "\n", DEVNAME(sc), intstat));
-	if (intstat)
+
+	/*
+	 * The INTSTATUS register is shared between the host and the dongle,
+	 * so be sure to only look at host bits.
+	 */
+	intstat &= SDPCMD_INTSTATUS_HMB_SW_MASK | SDPCMD_INTSTATUS_CHIPACTIVE;
+
+	if (intstat) {
 		bwfm_sdio_dev_write(sc, BWFM_SDPCMD_INTSTATUS, intstat);
+	}
 
 	if (intstat & SDPCMD_INTSTATUS_CHIPACTIVE)
 		printf("%s: CHIPACTIVE\n", DEVNAME(sc));
@@ -1580,21 +1636,33 @@ bwfm_sdio_task1(struct bwfm_sdio_softc *sc)
 		}
 	}
 
-	if (!dosend && MBUFQ_FIRST(&sc->sc_tx_queue))
+	if (!dosend && (MBUFQ_FIRST(&sc->sc_txctrl_queue) ||
+			MBUFQ_FIRST(&sc->sc_txdata_queue))) {
 		printf("%s: pause\n", DEVNAME(sc));
+	}
 
-	if (dosend && MBUFQ_FIRST(&sc->sc_tx_queue)) {
+	if (dosend && (MBUFQ_FIRST(&sc->sc_txctrl_queue) ||
+		       MBUFQ_FIRST(&sc->sc_txdata_queue))) {
 		DPRINTF(("%s: xmit\n", DEVNAME(sc)));
 		bwfm_sdio_tx_frames(sc);
 	}
 }
 
-int     
+int
 bwfm_sdio_tx_ok(struct bwfm_sdio_softc *sc)
 {
 	uint8_t space;
                     
 	space = sc->sc_tx_max_seq - sc->sc_tx_seq;
+	return space != 0 && (space & 0x80) == 0;
+}
+
+int
+bwfm_sdio_tx_dataok(struct bwfm_sdio_softc *sc)
+{
+	uint8_t space;
+                    
+	space = sc->sc_tx_max_seq - sc->sc_tx_seq - TXCTL_CREDITS;
 	return space != 0 && (space & 0x80) == 0;
 }
 
@@ -1604,45 +1672,54 @@ bwfm_sdio_tx_frames(struct bwfm_sdio_softc *sc)
 	struct mbuf *m;
 	struct ifnet *ifp = sc->sc_sc.sc_ic.ic_ifp;
 	bool ifstart = false;
-	uint8_t space;
+	unsigned n;
 
-	if (!bwfm_sdio_tx_ok(sc)) {
-		sc->sc_tx_stalled = true;
-		space = 1;
-	} else {
-		sc->sc_tx_stalled = false;
-		space = sc->sc_tx_max_seq - sc->sc_tx_seq;
+	/* Send control frames first. */
+	while (bwfm_sdio_tx_ok(sc)) {
+		MBUFQ_DEQUEUE(&sc->sc_txctrl_queue, m);
+		if (m == NULL) {
+			break;
+		}
+		KASSERT(m->m_type == MT_CONTROL);
+		bwfm_sdio_tx_ctrlframe(sc, m);
+		m_freem(m);
 	}
 
-	space = uimin(space, TXCOUNT_BURST);
-	while (space-- > 0) {
-		MBUFQ_DEQUEUE(&sc->sc_tx_queue, m);
-		if (m == NULL)
+	for (n = 0; n < TXCOUNT_BURST && bwfm_sdio_tx_dataok(sc); n++) {
+		MBUFQ_DEQUEUE(&sc->sc_txdata_queue, m);
+		if (m == NULL) {
 			break;
-
-		if (m->m_type == MT_CONTROL)
-			bwfm_sdio_tx_ctrlframe(sc, m);
-		else {
-			bwfm_sdio_tx_dataframe(sc, m);
-			sc->sc_tx_count--;
-
-			if_statinc(ifp, if_opackets);
-			ifstart = true;
 		}
-
+		KASSERT(m->m_type != MT_CONTROL);
+		if (bwfm_sdio_tx_dataframe(sc, m) == 0) {
+			if_statinc(ifp, if_opackets);
+			bpf_mtap(ifp, m, BPF_D_OUT);
+		} else {
+			if_statinc(ifp, if_oerrors);
+		}
+		if (bwfm_sdio_is_eapol(m)) {
+			KASSERT(sc->sc_eapol_pending > 0);
+			if (--sc->sc_eapol_pending == 0) {
+				cv_broadcast(&sc->sc_eapol_cv);
+			}
+		}
+		sc->sc_tx_count--;
+		ifstart = true;
 		m_freem(m);
 	}
 
 	/*
-	 + tell upper layer to produce more data
+	 * tell upper layer to produce more data
 	 */
 	if (ifstart) {
 		ifp->if_flags &= ~IFF_OACTIVE;
 		if_schedule_deferred_start(ifp);
 	}
 
-	if (MBUFQ_FIRST(&sc->sc_tx_queue) != NULL)
+	if ((MBUFQ_FIRST(&sc->sc_txctrl_queue) != NULL && bwfm_sdio_tx_ok(sc)) ||
+	    (MBUFQ_FIRST(&sc->sc_txdata_queue) != NULL && bwfm_sdio_tx_dataok(sc))) {
 		bwfm_sdio_intr1(sc, "sdio_tx_frames");
+	}
 }
 
 static void
@@ -1653,7 +1730,10 @@ bwfm_sdio_tx_ctrlframe(struct bwfm_sdio_softc *sc, struct mbuf *m)
 	size_t len, roundto, nlen;
 	int err;
 	
-	len = sizeof(*hwhdr) + sizeof(*swhdr) + m->m_len;
+	len = sizeof(*hwhdr) + sizeof(*swhdr);
+	if (m != NULL) {
+		len += m->m_len;
+	}
 
 	/* Zero-pad to either block-size or 4-byte alignment. */
 	if (len > 512 && (len % 512) != 0)
@@ -1672,9 +1752,13 @@ bwfm_sdio_tx_ctrlframe(struct bwfm_sdio_softc *sc, struct mbuf *m)
 	swhdr->chanflag = BWFM_SDIO_SWHDR_CHANNEL_CONTROL;
 	swhdr->nextlen = 0;
 	swhdr->dataoff = sizeof(*hwhdr) + sizeof(*swhdr);
+	swhdr->flowctl = 0;
 	swhdr->maxseqnr = 0;
+	swhdr->res0 = 0;
 
-	m_copydata(m, 0, m->m_len, &swhdr[1]);
+	if (m != NULL) {
+		m_copydata(m, 0, m->m_len, &swhdr[1]);
+	}
 
 	nlen = roundup(len, roundto);
 	if (nlen != len)
@@ -1689,14 +1773,34 @@ bwfm_sdio_tx_ctrlframe(struct bwfm_sdio_softc *sc, struct mbuf *m)
 		printf("%s: error %d\n",__func__,err);
 }
 
-static void
+static int
 bwfm_sdio_tx_dataframe(struct bwfm_sdio_softc *sc, struct mbuf *m)
 {
 	struct bwfm_sdio_hwhdr *hwhdr;
 	struct bwfm_sdio_swhdr *swhdr;
 	struct bwfm_proto_bcdc_hdr *bcdc;
 	size_t len, roundto, nlen;
+	struct ieee80211com *ic = &sc->sc_sc.sc_ic;
+	struct ether_header *eh;
+	struct ieee80211_node *ni;
+	int ac;
 	int err;
+
+	if (!sc->sc_sc.sc_link_up) {
+		return ENETDOWN;
+	}
+
+	eh = mtod(m, struct ether_header *);
+	ni = ieee80211_find_txnode(ic, eh->ether_dhost);
+	if (ni == NULL) {
+		return ENXIO;
+	}
+	if (ieee80211_classify(ic, m, ni)) {
+		ac = M_WME_GETAC(m);
+	} else {
+		ac = WME_AC_BE;
+	}
+	ieee80211_free_node(ni);
 
 	len = sizeof(*hwhdr) + sizeof(*swhdr) + sizeof(*bcdc)
 	    + m->m_pkthdr.len;
@@ -1718,11 +1822,13 @@ bwfm_sdio_tx_dataframe(struct bwfm_sdio_softc *sc, struct mbuf *m)
 	swhdr->chanflag = BWFM_SDIO_SWHDR_CHANNEL_DATA;
 	swhdr->nextlen = 0;
 	swhdr->dataoff = sizeof(*hwhdr) + sizeof(*swhdr);
+	swhdr->flowctl = 0;
 	swhdr->maxseqnr = 0;
+	swhdr->res0 = 0;
 
 	bcdc = (void *)&swhdr[1];
 	bcdc->data_offset = 0;
-	bcdc->priority = WME_AC_BE;
+	bcdc->priority = ac;
 	bcdc->flags = BWFM_BCDC_FLAG_VER(BWFM_BCDC_FLAG_PROTO_VER);
 	bcdc->flags2 = 0;
 
@@ -1740,6 +1846,8 @@ bwfm_sdio_tx_dataframe(struct bwfm_sdio_softc *sc, struct mbuf *m)
 
 	if (err)
 		printf("%s: error %d\n",__func__,err);
+
+	return err;
 }
 
 static int
@@ -1773,6 +1881,18 @@ bwfm_sdio_rxctl(struct bwfm_softc *bwfm, char *buf, size_t *lenp)
 }
 
 static void
+bwfm_sdio_update_tx_max_seq(struct bwfm_sdio_softc *sc,
+    const struct bwfm_sdio_swhdr *swhdr)
+{
+	sc->sc_tx_max_seq = swhdr->maxseqnr;
+	if ((uint8_t)(sc->sc_tx_max_seq - sc->sc_tx_seq) > TXCOUNT_MAX) {
+		printf("%s: max tx seq number error %d..%d\n",
+		    DEVNAME(sc), sc->sc_tx_seq, sc->sc_tx_max_seq);
+		sc->sc_tx_max_seq = (uint8_t)(sc->sc_tx_seq + 2);
+	}
+}
+
+static void
 bwfm_sdio_rx_frames(struct bwfm_sdio_softc *sc)
 {
 	struct bwfm_sdio_hwhdr *hwhdr;
@@ -1783,6 +1903,7 @@ bwfm_sdio_rx_frames(struct bwfm_sdio_softc *sc)
 	size_t flen, off, hoff;
 	char *data;
 	int nsub;
+	uint8_t chanflag;
 	size_t subsize, len;
 	const size_t hdrlen = sizeof(*hwhdr) + sizeof(*swhdr);
 
@@ -1831,18 +1952,13 @@ bwfm_sdio_rx_frames(struct bwfm_sdio_softc *sc)
 		}
 
 		if (swhdr->seqnr != sc->sc_rx_seq) {
-			printf("%s: rx seqnr expected %d got %d\n",
-				DEVNAME(sc), sc->sc_rx_seq, swhdr->seqnr);
+			DPRINTF(("%s: rx seqnr expected %d got %d\n",
+			    DEVNAME(sc), sc->sc_rx_seq, swhdr->seqnr));
 			sc->sc_rx_seq = swhdr->seqnr;
 		}
 		sc->sc_rx_seq++;
 
-		sc->sc_tx_max_seq = swhdr->maxseqnr;
-		if ((uint8_t)(sc->sc_tx_max_seq - sc->sc_tx_seq) > TXCOUNT_MAX) {
-			printf("%s: max tx seq number error %d..%d\n",
-			    DEVNAME(sc), sc->sc_tx_seq, sc->sc_tx_max_seq);
-			sc->sc_tx_max_seq = (uint8_t)(sc->sc_tx_seq + 2);
-		}
+		bwfm_sdio_update_tx_max_seq(sc, swhdr);
 
 		flen = hwhdr->frmlen - hdrlen;
 		if (flen == 0) {
@@ -1876,7 +1992,8 @@ bwfm_sdio_rx_frames(struct bwfm_sdio_softc *sc)
 			break;
 		}
 
-		switch (swhdr->chanflag & BWFM_SDIO_SWHDR_CHANNEL_MASK) {
+		chanflag = swhdr->chanflag & BWFM_SDIO_SWHDR_CHANNEL_MASK;
+		switch (chanflag) {
 		case BWFM_SDIO_SWHDR_CHANNEL_CONTROL:
 			m = bwfm_sdio_newbuf();
 			if (m == NULL) {
@@ -1927,7 +2044,9 @@ bwfm_sdio_rx_frames(struct bwfm_sdio_softc *sc)
 			m_adj(m, hoff);
 			/* don't pass empty packet to stack */
 			if (m->m_len > 0)
-				bwfm_rx(&sc->sc_sc, m);
+				bwfm_rx(&sc->sc_sc, m,
+				    chanflag == BWFM_SDIO_SWHDR_CHANNEL_DATA ?
+				    BWFM_RX_FRAME : BWFM_RX_FW_EVENT);
 			else
 				m_freem(m);
 			nextlen = swhdr->nextlen << 4;
@@ -1969,6 +2088,7 @@ bwfm_sdio_rx_glom(struct bwfm_sdio_softc *sc, uint16_t *sublen, int nsub,
 	struct mbuf *m, *m0;
 	size_t flen, off, hoff, slen;
 	int i;
+	uint8_t chanflag;
 	const size_t hdrlen = sizeof(hwhdr) + sizeof(swhdr);
 
 	if (nsub == 0) {
@@ -2007,6 +2127,9 @@ bwfm_sdio_rx_glom(struct bwfm_sdio_softc *sc, uint16_t *sublen, int nsub,
 		m_copydata(m0, sizeof(hwhdr), sizeof(swhdr), &swhdr);
 
 		/* TODO: Verify actual superframe header */
+		if ((hwhdr.frmlen ^ hwhdr.cksum) == 0xffff) {
+			bwfm_sdio_update_tx_max_seq(sc, &swhdr);
+		}
 
 		/* remove superframe header */
 		if (m0->m_len >= swhdr.dataoff)
@@ -2070,7 +2193,8 @@ bwfm_sdio_rx_glom(struct bwfm_sdio_softc *sc, uint16_t *sublen, int nsub,
 		m_adj(m, (int)hwhdr.frmlen - m->m_len);
 		*nextlen = (uint16_t)swhdr.nextlen << 4;
 
-		switch (swhdr.chanflag & BWFM_SDIO_SWHDR_CHANNEL_MASK) {
+		chanflag = swhdr.chanflag & BWFM_SDIO_SWHDR_CHANNEL_MASK;
+		switch (chanflag) {
 		case BWFM_SDIO_SWHDR_CHANNEL_CONTROL:
 			printf("%s: control channel not allowed in glom\n",
 			    DEVNAME(sc));
@@ -2093,7 +2217,9 @@ bwfm_sdio_rx_glom(struct bwfm_sdio_softc *sc, uint16_t *sublen, int nsub,
 				m_freem(m);
 				break;
 			}
-			bwfm_rx(&sc->sc_sc, m);
+			bwfm_rx(&sc->sc_sc, m,
+			    chanflag == BWFM_SDIO_SWHDR_CHANNEL_DATA ?
+			    BWFM_RX_FRAME : BWFM_RX_FW_EVENT);
 			break;
 		case BWFM_SDIO_SWHDR_CHANNEL_GLOM:
 			printf("%s: glom not allowed in glom\n",

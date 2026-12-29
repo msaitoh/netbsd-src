@@ -1,4 +1,4 @@
-/*	$NetBSD: amiga_init.c,v 1.9 2010/01/24 15:39:50 phx Exp $	*/
+/*	$NetBSD: amiga_init.c,v 1.11 2026/12/28 16:13:19 thorpej Exp $	*/
 
 /*
  * Copyright (c) 1994 Michael L. Hitch
@@ -32,7 +32,7 @@
  */
 
 #include <sys/cdefs.h>
-__KERNEL_RCSID(0, "$NetBSD: amiga_init.c,v 1.9 2010/01/24 15:39:50 phx Exp $");
+__KERNEL_RCSID(0, "$NetBSD: amiga_init.c,v 1.11 2026/12/28 16:13:19 thorpej Exp $");
 
 #include <sys/param.h>
 #include <amiga/amiga/cc.h>
@@ -43,9 +43,11 @@ __KERNEL_RCSID(0, "$NetBSD: amiga_init.c,v 1.9 2010/01/24 15:39:50 phx Exp $");
 
 int machineid;
 
-vaddr_t CHIPMEMADDR;
+vaddr_t chipmem_vaddr;
 vaddr_t chipmem_start;
 vaddr_t chipmem_end;
+
+vaddr_t gayle_pcmcia_vaddr;
 
 u_long boot_fphystart, boot_fphysize, cphysize;
 u_long boot_flags;
@@ -91,16 +93,18 @@ set_boot_args(int boot_howto, u_long fstart, u_long fsize, u_long csize,
 	end_loaded += sizeof(int) + ncfdev * sizeof(struct cfdev);
 	memlist = (struct boot_memlist *)end_loaded;
 
-	CHIPMEMADDR = 0x0;
-	chipmem_start = CHIPMEMADDR;
+	chipmem_vaddr = 0x0;
+	chipmem_start = chipmem_vaddr;
 	chipmem_end  = (vaddr_t)csize;
 
-	CIAADDR = 0xbfd000;
-	CIAAbase = CIAADDR + 0x1001;
-	CIABbase = CIAADDR;
+	cia_vaddr = 0xbfd000;
+	CIAAbase = cia_vaddr + 0x1001;
+	CIABbase = cia_vaddr;
 
-	CUSTOMADDR = 0xdff000;
-	CUSTOMbase = CUSTOMADDR;
+	custom_vaddr = 0xdff000;
+	CUSTOMbase = custom_vaddr;
+
+	gayle_pcmcia_vaddr = 0xa00000;
 }
 
 /*
