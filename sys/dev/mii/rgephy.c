@@ -674,7 +674,7 @@ rgephy_reset(struct mii_softc *sc)
 		/* RTL8211F */
 		delay(10000);
 		/* disable EEE */
-		MMD_INDIRECT_WRITE(sc, MDIO_MMD_AN | MMDACR_FN_DATA,
+		mmd_indirect_write(sc, MDIO_MMD_AN | MMDACR_FN_DATA,
 		    MDIO_AN_EEEADVERT, 0x0000);
 	}
 }

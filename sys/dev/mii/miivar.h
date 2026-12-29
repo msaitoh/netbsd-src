@@ -249,12 +249,12 @@ struct mii_media {
 	    (p)->mii_phy, (r), (v))
 
 /*
- * Setup MDD indirect access. Set device address and register number.
+ * Setup MMD indirect access. Set device address and register number.
  * "addr" variable takes an address ORed with the function (MMDACR_FN_*).
  *
  */
 static inline int
-MMD_INDIRECT(struct mii_softc *sc, uint16_t daddr, uint16_t regnum)
+mmd_indirect(struct mii_softc *sc, uint16_t daddr, uint16_t regnum)
 {
 	int rv;
 
@@ -276,24 +276,24 @@ MMD_INDIRECT(struct mii_softc *sc, uint16_t daddr, uint16_t regnum)
 }
 
 static inline int
-MMD_INDIRECT_READ(struct mii_softc *sc, uint16_t daddr, uint16_t regnum,
+mmd_indirect_read(struct mii_softc *sc, uint16_t daddr, uint16_t regnum,
     uint16_t *valp)
 {
 	int rv;
 
-	if ((rv = MMD_INDIRECT(sc, daddr, regnum)) != 0)
+	if ((rv = mmd_indirect(sc, daddr, regnum)) != 0)
 		return rv;
 
 	return PHY_READ(sc, MII_MMDAADR, valp);
 }
 
 static inline int
-MMD_INDIRECT_WRITE(struct mii_softc *sc, uint16_t daddr, uint16_t regnum,
+mmd_indirect_write(struct mii_softc *sc, uint16_t daddr, uint16_t regnum,
     uint16_t val)
 {
 	int rv;
 
-	if ((rv = MMD_INDIRECT(sc, daddr, regnum)) != 0)
+	if ((rv = mmd_indirect(sc, daddr, regnum)) != 0)
 		return rv;
 
 	return PHY_WRITE(sc, MII_MMDAADR, val);
