@@ -244,7 +244,8 @@ struct mii_media {
 #define	MII_MEDIA_1000_X_FDX	7
 #define	MII_MEDIA_1000_T	8
 #define	MII_MEDIA_1000_T_FDX	9
-#define	MII_NMEDIA		10
+#define	MII_MEDIA_2500_T_FDX	10
+#define	MII_NMEDIA		11
 
 #ifdef _KERNEL
 

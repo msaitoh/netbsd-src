@@ -130,6 +130,10 @@ static const struct mii_media mii_media_table[MII_NMEDIA] = {
 	/* 1000baseT-FDX */
 	{ BMCR_S1000,		ANAR_CSMA,
 	  GTCR_ADV_1000TFDX },
+
+	/* 2500baseT-FDX */
+	{ 0,			ANAR_CSMA | ANAR_XNP,
+	  0 },
 };
 
 void
