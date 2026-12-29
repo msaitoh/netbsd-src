@@ -4,6 +4,7 @@ defflag	opt_mii.h	MIIVERBOSE
 
 define	mii		{[phy = -1]}
 file	dev/mii/mii.c				mii
+file	dev/mii/mdio.c				mii
 
 define	mii_bitbang
 file	dev/mii/mii_bitbang.c			mii_bitbang

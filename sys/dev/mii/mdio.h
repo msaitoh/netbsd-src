@@ -79,6 +79,27 @@
 #define MDIO_MMD_CL22EXT	29
 #define MDIO_MMD_VND1		30
 #define MDIO_MMD_VND2		31
+#define MDIO_NMMD		32 /* Max number of MMDs per PHY address */
+
+/*
+ * Common definitions for all MMDs.
+ * Note that the following *_ANYMMD_* registers don't exist on some MMDs.
+ */
+
+#define MDIO_ANYMMD_DEVID1	2   /* Device identifier 1 */
+#define MDIO_ANYMMD_DEVID2	3   /*			 2 */
+
+#define MDIO_ANYMMD_DEVS1	5   /* Devices in package 1 */
+#define MDIO_ANYMMD_DEVS2	6   /*			  2 */
+
+#define MDIO_ANYMMD_STAT	8   /* Status */
+#define   ANYMMD_STAT_DEVPRES	__BITS(15, 14) /* Device present */
+#define   ANYMMD_STAT_DEVPRES_RESPOND	2 /*
+					   * Device responding at this address.
+					   * Note that a number other than 2
+					   * means that there is no device
+					   * responding at this address.
+					   */
 
 /*
  * PMA/PMD registers.

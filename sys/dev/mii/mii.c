@@ -50,6 +50,8 @@ __KERNEL_RCSID(0, "$NetBSD: mii.c,v 1.60 2026/12/14 15:38:31 msaitoh Exp $");
 
 #include <dev/mii/mii.h>
 #include <dev/mii/miivar.h>
+#include <dev/mii/mdio.h>
+#include <dev/mii/mdiovar.h>
 
 #include "locators.h"
 
@@ -113,6 +115,9 @@ mii_attach(device_t parent, struct mii_data *mii, int capmask,
 	mii->mii_flags |= MIIF_PROBING;
 
 	for (ma.mii_phyno = phymin; ma.mii_phyno <= phymax; ma.mii_phyno++) {
+		bool have_cl22reg = false, have_cl45reg = false;
+		bool cl22_idfail = false;
+
 		/*
 		 * Make sure we haven't already configured a PHY at this
 		 * address.  This allows mii_attach() to be called
@@ -129,19 +134,35 @@ mii_attach(device_t parent, struct mii_data *mii, int capmask,
 			}
 		}
 
-		/*
-		 * Check to see if there is a PHY at this address.  Note,
-		 * many braindead PHYs report 0/0 in their ID registers,
-		 * so we test for media in the BMSR.
-		 */
-		bmsr = 0;
-		rv = (*mii->mii_readreg)(parent, ma.mii_phyno, MII_BMSR,
-		    &bmsr);
-		if ((rv != 0) || bmsr == 0 || bmsr == 0xffff ||
-		    (bmsr & (BMSR_EXTSTAT | BMSR_MEDIAMASK)) == 0) {
-			/* Assume no PHY at this address. */
-			continue;
+		if (((mii->mii_readreg) != NULL) && ((mii->mii_writereg) != NULL)) {
+			/*
+			 * Check to see if there is a PHY at this address.  Note,
+			 * many braindead PHYs report 0/0 in their ID registers,
+			 * so we test for media in the BMSR.
+			 */
+			bmsr = 0;
+			rv = (*mii->mii_readreg)(parent, ma.mii_phyno, MII_BMSR,
+			    &bmsr);
+			if ((rv != 0) || bmsr == 0 || bmsr == 0xffff ||
+			    (bmsr & (BMSR_EXTSTAT | BMSR_MEDIAMASK)) == 0) {
+				/* Assume no PHY at this address. */
+				printf("%s: %d: rv=%d, bmsr=%04hx\n",
+				    __func__, __LINE__, rv, bmsr);
+			}
+			have_cl22reg = true;
 		}
+
+		if (((mii->mii_mmd_readreg) != NULL) && ((mii->mii_mmd_writereg) != NULL) &&
+		    mdio_mmd_present(parent, mii, ma.mii_phyno, MDIO_MMD_PMAPMD)) {
+			have_cl45reg = true;
+			if (((mii->mii_readreg) == NULL) ||
+			    ((mii->mii_writereg) == NULL)) {
+				flags |= MIIF_CL45_ONLY;
+			}
+		}
+
+		if ((have_cl22reg == false) && (have_cl45reg == false))
+			continue;
 
 		/*
 		 * There is a PHY at this address.  If we were given an
@@ -152,18 +173,51 @@ mii_attach(device_t parent, struct mii_data *mii, int capmask,
 			continue;
 		}
 
-		/*
-		 * Extract the IDs.  Braindead PHYs will be handled by
-		 * the `ukphy' driver, as we have no ID information to
-		 * match on.
-		 */
 		ma.mii_id1 = ma.mii_id2 = 0;
-		rv = (*mii->mii_readreg)(parent, ma.mii_phyno,
-		    MII_PHYIDR1, &ma.mii_id1);
-		rv |= (*mii->mii_readreg)(parent, ma.mii_phyno,
-		    MII_PHYIDR2, &ma.mii_id2);
-		if (rv != 0)
-			continue;
+		if (have_cl22reg) {
+			/*
+			 * Extract the IDs.  Braindead PHYs will be handled by
+			 * the `ukphy' driver, as we have no ID information to
+			 * match on.
+			 */
+			rv = (*mii->mii_readreg)(parent, ma.mii_phyno,
+			    MII_PHYIDR1, &ma.mii_id1);
+			rv |= (*mii->mii_readreg)(parent, ma.mii_phyno,
+			    MII_PHYIDR2, &ma.mii_id2);
+			if (rv != 0) {
+				printf("%s: %d: rv=%d\n",
+				    __func__, __LINE__, rv);
+				cl22_idfail = true;
+			}
+		}
+
+		if (have_cl45reg) {
+			uint16_t id1, id2;
+
+			/* Try to read DEVIDs from PMAPMD MMD. */
+			rv = mdio_mmd_read(parent, mii, ma.mii_phyno,
+			    MDIO_MMD_PMAPMD, MDIO_PMAPMD_DEVID1, &id1);
+			rv |= mdio_mmd_read(parent, mii, ma.mii_phyno,
+			    MDIO_MMD_PMAPMD, MDIO_PMAPMD_DEVID2, &id2);
+			if ((rv != 0) && (cl22_idfail))
+				continue;
+
+			if ((ma.mii_id1 == 0) && (ma.mii_id2 == 0)) {
+				/* Use CL45 ID. It might be all zero. */
+				ma.mii_id1 = id1;
+				ma.mii_id2 = id2;
+			} else if ((id1 == 0) && (id2 == 0)) {
+				/* Use CL22 ID. It might be all zero. */
+			} else {
+				/*
+				 * Both CL22 ID and CL45 ID are not zero.
+				 * Prefer CL45.
+				 */
+				ma.mii_id1 = id1;
+				ma.mii_id2 = id2;
+			}
+			flags |= MIIF_HAVE_CL45;
+		}
 
 		ma.mii_data = mii;
 		ma.mii_capmask = capmask;
