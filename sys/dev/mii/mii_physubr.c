@@ -37,6 +37,10 @@
 #include <sys/cdefs.h>
 __KERNEL_RCSID(0, "$NetBSD: mii_physubr.c,v 1.104 2026/12/14 15:41:00 msaitoh Exp $");
 
+#ifdef _KERNEL_OPT
+#include "opt_mii.h"
+#endif
+
 #include <sys/param.h>
 #include <sys/device.h>
 #include <sys/systm.h>
@@ -56,6 +60,24 @@ __KERNEL_RCSID(0, "$NetBSD: mii_physubr.c,v 1.104 2026/12/14 15:41:00 msaitoh Ex
 #include <dev/mii/mii.h>
 #include <dev/mii/miidevs.h>
 #include <dev/mii/miivar.h>
+
+#ifdef MII_PHYSUBR_DEBUG
+/*
+ * DPRINT*() macros.
+ * _F:     Prepend the function name.
+ * _D:     Prepend device name using with device_printf().
+ */
+#define DPRINT(fmt, args...)		printf(fmt, ##args)
+#define DPRINT_F(fmt, args...)		printf("%s: " fmt, __func__, ##args)
+#define DPRINT_D(dev, fmt, args...)	device_printf((dev), fmt, ##args)
+#define DPRINT_DF(dev, fmt, args...)	device_printf((dev), "%s: " fmt,    \
+	    __func__, ##args)
+#else
+#define DPRINT(fmt, args...)		__nothing
+#define DPRINT_F(fmt, args...)		__nothing
+#define DPRINT_D(dev, fmt, args...)	__nothing
+#define DPRINT_DF(dev, fmt, args...)	__nothing
+#endif /* MII_PHYSUBR_DEBUG */
 
 DEV_VERBOSE_DEFINE(mii);
 

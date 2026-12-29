@@ -1,6 +1,6 @@
 #	$NetBSD: files.mii,v 1.55 2022/01/03 17:18:12 jmcneill Exp $
 
-defflag	opt_mii.h	MIIVERBOSE
+defflag	opt_mii.h	MIIVERBOSE MII_PHYSUBR_DEBUG
 
 define	mii		{[phy = -1]}
 file	dev/mii/mii.c				mii
