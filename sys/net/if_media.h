@@ -324,6 +324,18 @@
 #define	IFM_400G_LR4	_IFM_EX(109)	/* 400GBASE-LR4 */
 #define	IFM_400G_SR4_2	_IFM_EX(110)	/* 400GBASE-SR4.2 */
 #define	IFM_400G_SR8	_IFM_EX(111)	/* 400GBASE-SR8 */
+#define	IFM_10G_EW	_IFM_EX(112)	/* 10GBASE-EW 1550nm single-mode */
+#define	IFM_10G_LW	_IFM_EX(113)	/* 10GBASE-LW 1310nm single-mode */
+#define	IFM_10G_SW	_IFM_EX(114)	/* 10GBASE-SW 850nm Multi-mode */
+#define	IFM_400G_LR4_6	_IFM_EX(115)	/* 400GBASE-LR4-6 */
+#define	IFM_400G_SR4P2	_IFM_EX(116)	/* 400GBASE-SR4.2 */
+#define	IFM_10_T1L	_IFM_EX(117)	/* 10BASE-T1L */
+#define	IFM_10_T1S	_IFM_EX(118)	/* 10BASE-T1S */
+#define	IFM_100_T1	_IFM_EX(119)	/* 100BASE-T1 */
+#define	IFM_1000_T1	_IFM_EX(120)	/* 1000BASE-T1 */
+#define	IFM_2500_T1	_IFM_EX(121)	/* 2500BASE-T1 */
+#define	IFM_5000_T1	_IFM_EX(122)	/* 5000BASE-T1 */
+#define	IFM_10G_T1	_IFM_EX(123)	/* 10GBASE-T1 */
 
 /* IFM_OMASK bits */
 #define	IFM_ETH_MASTER	0x00000100	/* master mode (1000baseT) */
@@ -447,6 +459,10 @@ struct ifmedia_description {
 	{ IFM_ETHER | IFM_10_T,		"UTP" },			\
 	{ IFM_ETHER | IFM_10_T,		"10UTP" },			\
 	{ IFM_ETHER | IFM_10_T,		"10BASE-T" },			\
+	{ IFM_ETHER | IFM_10_T1L | IFM_FDX, "10baseT1L" },		\
+	{ IFM_ETHER | IFM_10_T1L | IFM_FDX, "10BASE-T1L" },		\
+	{ IFM_ETHER | IFM_10_T1S,	"10baseT1S" },			\
+	{ IFM_ETHER | IFM_10_T1S,	"10BASE-T1S" },			\
 	{ IFM_ETHER | IFM_10_2,		"10base2" },			\
 	{ IFM_ETHER | IFM_10_2,		"10base2/BNC" },		\
 	{ IFM_ETHER | IFM_10_2,		"BNC" },			\
@@ -469,6 +485,8 @@ struct ifmedia_description {
 	{ IFM_ETHER | IFM_100_VG,	"100baseVG" },			\
 	{ IFM_ETHER | IFM_100_VG,	"100VG" },			\
 	{ IFM_ETHER | IFM_100_VG,	"100VG-AnyLAN" },		\
+	{ IFM_ETHER | IFM_100_T1 | IFM_FDX, "100baseT1" },		\
+	{ IFM_ETHER | IFM_100_T1 | IFM_FDX, "100BASE-T1" },		\
 	{ IFM_ETHER | IFM_100_T2,	"100baseT2" },			\
 	{ IFM_ETHER | IFM_100_T2,	"100T2" },			\
 	{ IFM_ETHER | IFM_100_T2,	"100BASE-T2" },			\
@@ -495,26 +513,40 @@ struct ifmedia_description {
 	{ IFM_ETHER | IFM_1000_T,	"1000baseT" },			\
 	{ IFM_ETHER | IFM_1000_T,	"1000T" },			\
 	{ IFM_ETHER | IFM_1000_T,	"1000BASE-T" },			\
+	{ IFM_ETHER | IFM_1000_T1 | IFM_FDX, "1000baseT1" },		\
+	{ IFM_ETHER | IFM_1000_T1 | IFM_FDX, "1000BASE-T1" },		\
 	{ IFM_ETHER | IFM_HPNA_1,	"HomePNA1" },			\
 	{ IFM_ETHER | IFM_HPNA_1,	"HPNA1" },			\
 	{ IFM_ETHER | IFM_2500_KX | IFM_FDX,	"2500BASE-KX" },	\
 	{ IFM_ETHER | IFM_2500_KX | IFM_FDX,	"2500baseKX" },		\
 	{ IFM_ETHER | IFM_2500_T | IFM_FDX,	"2.5GBASE-T" },		\
 	{ IFM_ETHER | IFM_2500_T | IFM_FDX,	"2500baseT" },		\
+	{ IFM_ETHER | IFM_2500_T1 | IFM_FDX,	"2500baseT1" },		\
+	{ IFM_ETHER | IFM_2500_T1 | IFM_FDX,	"2.5GBASE-T1" },	\
 	{ IFM_ETHER | IFM_5000_T | IFM_FDX,	"5GBASE-T" },		\
 	{ IFM_ETHER | IFM_5000_T | IFM_FDX,	"5GbaseT" },		\
 	{ IFM_ETHER | IFM_5000_T | IFM_FDX,	"5000baseT" },		\
+	{ IFM_ETHER | IFM_5000_T1 | IFM_FDX,	"5GbaseT1" },		\
+	{ IFM_ETHER | IFM_5000_T1 | IFM_FDX,	"5GBASE-T1" },		\
 	{ IFM_ETHER | IFM_OTHER,		"Other" },		\
+	{ IFM_ETHER | IFM_10G_EW | IFM_FDX,	"10GbaseEW" },		\
+	{ IFM_ETHER | IFM_10G_EW | IFM_FDX,	"10GBASE-EW" },		\
 	{ IFM_ETHER | IFM_10G_LR | IFM_FDX,	"10GbaseLR" },		\
 	{ IFM_ETHER | IFM_10G_LR | IFM_FDX,	"10GLR" },		\
 	{ IFM_ETHER | IFM_10G_LR | IFM_FDX,	"10GBASE-LR" },		\
+	{ IFM_ETHER | IFM_10G_LW | IFM_FDX,	"10GbaseLW" },		\
+	{ IFM_ETHER | IFM_10G_LW | IFM_FDX,	"10GBASE-LW" },		\
 	{ IFM_ETHER | IFM_10G_SR | IFM_FDX,	"10GbaseSR" },		\
 	{ IFM_ETHER | IFM_10G_SR | IFM_FDX,	"10GSR" },		\
 	{ IFM_ETHER | IFM_10G_SR | IFM_FDX,	"10GBASE-SR" },		\
+	{ IFM_ETHER | IFM_10G_SW | IFM_FDX,	"10Gbase-SW" },		\
+	{ IFM_ETHER | IFM_10G_SW | IFM_FDX,	"10GBASE-SW" },		\
 	{ IFM_ETHER | IFM_10G_LRM | IFM_FDX,	"10Gbase-LRM" },	\
 	{ IFM_ETHER | IFM_10G_TWINAX | IFM_FDX,	"10Gbase-Twinax" },	\
 	{ IFM_ETHER | IFM_10G_TWINAX_LONG | IFM_FDX, "10Gbase-Twinax-Long" },\
 	{ IFM_ETHER | IFM_10G_T | IFM_FDX,	"10Gbase-T" },		\
+	{ IFM_ETHER | IFM_10G_T1 | IFM_FDX,	"10GbaseT1" },		\
+	{ IFM_ETHER | IFM_10G_T1 | IFM_FDX,	"10GBASE-T1" },		\
 	{ IFM_ETHER | IFM_10G_CX4 | IFM_FDX,	"10GbaseCX4" },		\
 	{ IFM_ETHER | IFM_10G_CX4 | IFM_FDX,	"10GCX4" },		\
 	{ IFM_ETHER | IFM_10G_CX4 | IFM_FDX,	"10GBASE-CX4" },	\
