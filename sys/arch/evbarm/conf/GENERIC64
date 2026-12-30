@@ -330,6 +330,13 @@ lxtphy* 	at mii? phy ?		# Level One LXT-970 PHYs
 makphy* 	at mii? phy ?		# Marvell Semiconductor 88E1000 PHYs
 mcommphy*	at mii? phy ?		# Motorcomm YT8511C/YT8511H PHYs
 micphy* 	at mii? phy ?		# Micrel KSZ[89]xxx PHYs
+mtgphy* 	at mii? phy ?		# MediaTek 1G PHYs.
+options 	MTGPHY_DEBUG
+#options 	MTGPHY_DEBUG_FLAGS=0x1
+mt2p5gphy* 	at mii? phy ?		# MediaTek SoC internal 2.5G PHYs.
+options 	MT2P5GPHY_USE_HALFDUPLEX
+options 	MT2P5GPHY_DEBUG
+#options 	MT2P5GPHY_DEBUG_FLAGS=0x1
 mxlphy* 	at mii? phy ?		# MaxLinear PHYs
 nsphy*		at mii? phy ?		# NS83840 PHYs
 nsphyter*	at mii? phy ? 		# NS83843 PHYs
