@@ -235,6 +235,13 @@ struct ethercom {
 #define	ETHERCAP_EEE		0x00000010 /* Energy-Efficient Ethernet */
 #define	ETHERCAP_MASK		0x0000001f
 
+/*
+ * Definitions for link_fail_inhibit timer in millisecond.
+ * From 802.3-2022 table 28-9 "Timer min./max. value summary"
+ */
+#define ETHER_LINK_FAIL_INHIBIT_TIMER_MAX_1G	 1000	/* For 10/100/1000 */
+#define ETHER_LINK_FAIL_INHIBIT_TIMER_MAX_MULTGT 2250	/* For MultiGBASE-T */
+
 #define	ECCAPBITS		\
 	"\020"			\
 	"\1VLAN_MTU"		\
