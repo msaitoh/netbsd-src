@@ -607,7 +607,7 @@
 #define MDIO_PMAPMD_50G4HGAUI_TXREQRXDIR(x) /* {5,10,20,40}0GAUI-n TX eq. */ \
 					(500 + (x)) /* RX dir. lane0 to 15 */
 #define MDIO_PMAPMD_50G4HGAUI_TXREQTXDIR(x) /* {5,10,20,40}0GAUI-n TX eq. */ \
-					(500 + (x)) /* TX dir. lane0 to 15 */
+					(516 + (x)) /* TX dir. lane0 to 15 */
 	/* Values from 532 to 599 are reserved */
 #define MDIO_PMAPMD_PREC_CTL_TXO      600 /* PMA precoder control TX output */
 #define MDIO_PMAPMD_PREC_CTL_TXI      601 /*			  TX input */
@@ -695,7 +695,7 @@
 	/* Values from 1809 to 1899 are reserved */
 	/* Values from 1902 to 1906 are reserved */
 	/* Values from 1959 to 2099 are reserved */
-#define MDIO_PMAPMD_BASE_T1_CTRL    2000 /* BASE-T1 PMA/PMD control */
+#define MDIO_PMAPMD_BASE_T1_CTRL    2100 /* BASE-T1 PMA/PMD control */
 #define   PMAPMD_BASE_T1_CTRL_MASTER	0x4000 /* MASTER-SLAVE config value */
 #define   PMAPMD_BASE_T1_CTRL_TYPE_MASK	0x000f /* Type selection */
 #define   PMAPMD_BASE_T1_CTRL_TYPE_10G_T1  6
