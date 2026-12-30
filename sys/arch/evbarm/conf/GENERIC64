@@ -330,6 +330,7 @@ lxtphy* 	at mii? phy ?		# Level One LXT-970 PHYs
 makphy* 	at mii? phy ?		# Marvell Semiconductor 88E1000 PHYs
 mcommphy*	at mii? phy ?		# Motorcomm YT8511C/YT8511H PHYs
 micphy* 	at mii? phy ?		# Micrel KSZ[89]xxx PHYs
+mxlphy* 	at mii? phy ?		# MaxLinear PHYs
 nsphy*		at mii? phy ?		# NS83840 PHYs
 nsphyter*	at mii? phy ? 		# NS83843 PHYs
 pnaphy* 	at mii? phy ?		# generic HomePNA PHYs
