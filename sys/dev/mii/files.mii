@@ -112,6 +112,10 @@ device	jmphy: mii_phy
 attach	jmphy at mii
 file	dev/mii/jmphy.c				jmphy
 
+device	mxlphy: mii_phy
+attach	mxlphy at mii
+file	dev/mii/mxlphy.c			mxlphy
+
 device	sqphy: mii_phy
 attach	sqphy at mii
 file	dev/mii/sqphy.c				sqphy
