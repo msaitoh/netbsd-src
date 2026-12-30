@@ -291,7 +291,7 @@ mdio_listmmds(struct mii_softc *sc)
 	u_int numfound = 0;
 
 	for (devaddr = 0; devaddr < MDIO_NMMD; devaddr++) {
-		if ((sc->mii_mdio_mmds & (1U << devaddr)) != 0) {
+		if (mii_mmd_exist(sc, devaddr)) {
 			const char *name;
 
 			if (numfound == 0)
