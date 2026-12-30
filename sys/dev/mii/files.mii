@@ -112,6 +112,22 @@ device	jmphy: mii_phy
 attach	jmphy at mii
 file	dev/mii/jmphy.c				jmphy
 
+device	mtgphy: mii_phy
+attach	mtgphy at mii
+file	dev/mii/mtgphy.c			mtgphy
+defflag	opt_mtgphy.h				MTGPHY_DEBUG
+defparam opt_mtgphy.h				MTGPHY_DEBUG_FLAGS
+
+device	mt2p5gphy: mii_phy
+attach	mt2p5gphy at mii
+file	dev/mii/mt2p5gphy.c			mt2p5gphy # & mt_eth
+defflag	opt_mt2p5gphy.h				MT2P5GPHY_DEBUG
+defflag	opt_mt2p5gphy.h				MT2P5GPHY_EXCLUDE_10MBPS
+defflag	opt_mt2p5gphy.h				MT2P5GPHY_USE_HALFDUPLEX
+defparam opt_mt2p5gphy.h			MT2P5GPHY_DEBUG_FLAGS
+
+file	dev/mii/mtethphy.c			mtgphy | mt2p5gphy
+
 device	mxlphy: mii_phy
 attach	mxlphy at mii
 file	dev/mii/mxlphy.c			mxlphy

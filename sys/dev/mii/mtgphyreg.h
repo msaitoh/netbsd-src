@@ -1,0 +1,337 @@
+/*	$NetBSD$	*/
+
+/*
+ * Copyright (c) 2024 Internet Initiative Japan Inc.
+ * All rights reserved.
+ *
+ * Redistribution and use in source and binary forms, with or without
+ * modification, are permitted provided that the following conditions
+ * are met:
+ * 1. Redistributions of source code must retain the above copyright
+ *    notice, this list of conditions and the following disclaimer.
+ * 2. Redistributions in binary form must reproduce the above copyright
+ *    notice, this list of conditions and the following disclaimer in the
+ *    documentation and/or other materials provided with the distribution.
+ *
+ * THIS SOFTWARE IS PROVIDED BY THE NETBSD FOUNDATION, INC. AND CONTRIBUTORS
+ * ``AS IS'' AND ANY EXPRESS OR IMPLIED WARRANTIES, INCLUDING, BUT NOT LIMITED
+ * TO, THE IMPLIED WARRANTIES OF MERCHANTABILITY AND FITNESS FOR A PARTICULAR
+ * PURPOSE ARE DISCLAIMED.  IN NO EVENT SHALL THE FOUNDATION OR CONTRIBUTORS
+ * BE LIABLE FOR ANY DIRECT, INDIRECT, INCIDENTAL, SPECIAL, EXEMPLARY, OR
+ * CONSEQUENTIAL DAMAGES (INCLUDING, BUT NOT LIMITED TO, PROCUREMENT OF
+ * SUBSTITUTE GOODS OR SERVICES; LOSS OF USE, DATA, OR PROFITS; OR BUSINESS
+ * INTERRUPTION) HOWEVER CAUSED AND ON ANY THEORY OF LIABILITY, WHETHER IN
+ * CONTRACT, STRICT LIABILITY, OR TORT (INCLUDING NEGLIGENCE OR OTHERWISE)
+ * ARISING IN ANY WAY OUT OF THE USE OF THIS SOFTWARE, EVEN IF ADVISED OF THE
+ * POSSIBILITY OF SUCH DAMAGE.
+ */
+
+#ifndef _DEV_MII_MTGPHYREG_H_
+#define	 _DEV_MII_MTGPHYREG_H_
+
+/*
+ * Clause 22
+ * Vendor specific registers.
+ */
+#define MTGPHY_0X17		0x17
+#define   R0X17_LD_POWERSAVE	__BIT(4)
+
+/* Externed page 3 */
+#define MTGPHY_PAGE_EXT_3	0x0003
+
+#define MTGPHY_LPI_0X14		0x14
+#define   LPI_0X14_TIMER_WAKE_1K __BITS(8, 0)
+
+#define MTGPHY_LPI_0X1C		0x1c
+#define   LPI_0X1C_SMI_DETON_THRESH __BITS(13, 8)
+
+
+/*
+ * Token ring registers.
+ * Access via the debug page.
+ */
+
+/*
+ * Unknown registers.
+ * Channel 0x0(DEBUG_IO_CHAN_ZERO), node 0x7(DEBUG_IO_NODE_SEVEN)
+ */
+#define MTGPHY_TKR_ZERO_SEVEN_0X15	0x15
+#define   TKR_ZERO_SEVEN_0X15_NORMAL_MSE_LOW_THRESH __BITS(15, 8)
+
+/*
+ * PMA registers.
+ * Channel 0x0(DEBUG_IO_CHAN_ZERO), node 0xf(DEBUG_IO_NODE_PMA)
+ */
+#define MTGPHY_TKR_ZERO_PMA_0X3C	0x3c
+#define    TKR_ZERO_PMA_0X3C_REMOTE_ACK_COUNT_LIMIT_CTRL __BITS(2, 1)
+
+/*
+ * PMA registers.
+ * Channel 0x1(DEBUG_IO_CHAN_PMA), node 0xf(DEBUG_IO_NODE_PMA)
+ */
+#define MTGPHY_TKR_PMA_0X00		0x00
+#define   TKR_PMA_0X00_DFE_TAIL_ENA_VGA_THRESH __BITS(5, 1)
+
+#define MTGPHY_TKR_PMA_0X01		0x01
+#define   TKR_PMA_0X01_TR_FIX_100KP	__BITS(22, 20)
+#define   TKR_PMA_0X01_TR_FIX_100KF	__BITS(19, 17)
+#define   TKR_PMA_0X01_TR_FIX_1000KP	__BITS(16, 14)
+#define   TKR_PMA_0X01_TR_FIX_1000KF	__BITS(13, 11)
+
+#define MTGPHY_TKR_PMA_0X17		0x17
+#define   TKR_PMA_0X17_DSP_READY_TIME_SLAVE __BITS(22, 15)
+#define   TKR_PMA_0X17_DSP_READY_TIME_MASTER __BITS(14, 7)
+
+#define MTGPHY_TKR_PMA_0X18		0x18
+#define   TKR_PMA_0X18_RND_UPDATE	__BIT(8)
+
+#define MTGPHY_TKR_PMA_0X20		0x20
+#define   TKR_PMA_0X20_SYNC_OFFSET	__BITS(11, 8)
+
+/*
+ * DSP registers.
+ * Channel 0x2(DEBUG_IO_CHAN_DSP), node 0xd(DEBUG_IO_NODE_DSP)
+ */
+
+#define MTGPHY_TKR_DSP_0X00		0x00
+#define   TKR_DSP_0X00_FFE_UPDATE_GAIN_FORCE_VAL __BITS(9, 7)
+#define   TKR_DSP_0X00_FFE_UPDATE_GAIN_FORCE __BIT(6)
+
+#define MTGPHY_TKR_DSP_0X03		0x03
+#define   TKR_DSP_0X03_FREEZE		__BITS(11, 0)
+
+#define MTGPHY_TKR_DSP_0X06		0x06
+#define   TKR_DSP_0X06_100KP		__BITS(21, 19)
+#define   TKR_DSP_0X06_100KF		__BITS(18, 16)
+#define   TKR_DSP_0X06_1000KP_MASTER	__BITS(15, 13)
+#define   TKR_DSP_0X06_1000KF_MASTER	__BITS(12, 10)
+#define   TKR_DSP_0X06_1000KP_SLAVE	__BITS(9, 7)
+#define   TKR_DSP_0X06_1000KF_SLAVE	__BITS(6, 4)
+
+#define MTGPHY_TKR_DSP_0X08		0x08
+#define   TKR_DSP_0X08_EEE1K_SIGDET_DFE	__BIT(4)
+
+#define MTGPHY_TKR_DSP_0X0D		0x0d
+#define   TKR_DSP_0X0D_EEE1K_TKR_KF	__BITS(13, 11)
+
+#define MTGPHY_TKR_DSP_0X0F		0x0f
+#define   TKR_DSP_0X0F_SLAVE_TIMER_WAKETR __BITS(20, 11)
+#define   TKR_DSP_0X0F_SLAVE_TIMER_REMTX  __BITS(10, 1)
+
+#define MTGPHY_TKR_DSP_0X10		0x10
+#define   TKR_DSP_0X10_TIMER_WAKEINT	__BITS(10, 1)
+
+#define MTGPHY_TKR_DSP_0X14		0x14
+#define   TKR_DSP_0X14_TIMER2_FREEZE	__BITS(9, 0)
+
+#define MTGPHY_TKR_DSP_0X1C		0x1C
+#define   TKR_DSP_0X1C_EEE1K_TIMER_LPSYNC_UPDATE __BITS(8, 0)
+
+#define MTGPHY_TKR_DSP_0X25		0x25
+#define   TKR_DSP_0X25_SLAVE_WAIT_DEFSIGDET __BIT(11)
+
+/*
+ * MDIO MMD
+ * Vendor Specific 1
+ * See mtethphyreg.h for others.
+ */
+#define MTGPHY_VND1_TX_MLT3_0	0x0
+#define MTGPHY_VND1_TX_MLT3(x)	(MTGPHY_VND1_TX_MLT3_0 + (x))
+
+#define MTGPHY_VND1_TXVLD_DA_RG 0x12
+#define   VND1_DA_TX_I2MPB_A_GBE __BITS(15, 10)
+#define   VND1_DA_TX_I2MPB_A_TBT __BITS(5, 0)
+
+#define MTGPHY_VND1_0X13	0x13
+#define MTGPHY_VND1_0X14	0x14
+
+#define MTGPHY_VND1_I2MPB_TEST_MODE_A2	0x16
+#define   VND1_DA_TX_I2MPB_A_HBT	__BITS(15, 10)
+#define   VND1_DA_TX_I2MPB_A_TST	__BITS(5, 0)
+
+#define MTGPHY_VND1_I2MPB_TEST_MODE_B1	0x17
+#define MTGPHY_VND1_I2MPB_TEST_MODE_B2	0x18
+#define MTGPHY_VND1_I2MPB_TEST_MODE_C1	0x19
+
+#define MTGPHY_VND1_I2MPB_TEST_MODE_C2	0x20
+#define MTGPHY_VND1_I2MPB_TEST_MODE_D1	0x21
+#define MTGPHY_VND1_I2MPB_TEST_MODE_D2	0x22
+
+/* Bit definitions for MTGPHY_VND1_I2MPB_TEST_MODE_[BCD][12]. */
+#define   VND1_DA_TX_I2MPB_1_GBE	__BITS(13, 8)
+#define   VND1_DA_TX_I2MPB_1_TBT	__BITS(5, 0)
+#define   VND1_DA_TX_I2MPB_2_HBT	__BITS(13, 8)
+#define   VND1_DA_TX_I2MPB_2_TST	__BITS(5, 0)
+
+#define MTGPHY_VND1_0X41	0x41
+
+#define MTGPHY_VND1_RX_ADC_CTRL_3 0xc2
+
+#define MTGPHY_VND1_RX_ADC_RG7	0xc6
+#define   VND1_DA_AD_BIAS_LP	__BITS(9, 8)
+#define   VND1_DA_AD_BIAS_LP_VAL 0x3
+
+#define MTGPHY_VND1_RX_ADC_RG9	0xc8
+#define   VND1_DA_RX_PSBN_TBT	__BITS(14, 12)
+#define   VND1_DA_RX_PSBN_HBT	__BITS(10, 8)
+#define   VND1_DA_RX_PSBN_GBE	__BITS(6, 4)
+#define   VND1_DA_RX_PSBN_LP	__BITS(2, 0)
+/* The following two values are used for RX_ADC_RG9 in TX-VCM calibration. */
+#define MTGPHY_TXRESERVE_MIN	0
+#define MTGPHY_TXRESERVE_MAX	7
+
+#define MTGPHY_VND1_RX_ADC_LDO_CTRL_2	0xd3
+
+#define MTGPHY_VND1_RG_ANA_CAL_RG0	0xdb
+#define   VND1_RG_CAL_CKINV		__BIT(12)
+#define   VND1_RG_ANA_CALEN		__BIT(8)
+#define   VND1_RG_ZCALEN_A		__BIT(0)
+
+#define MTGPHY_VND1_RG_ANA_CAL_RG1	0xdc
+#define   VND1_RG_ZCALEN_B		__BIT(12)
+#define   VND1_RG_ZCALEN_C		__BIT(8)
+#define   VND1_RG_ZCALEN_D		__BIT(4)
+#define   VND1_RG_TXVOS_CALEN		__BIT(0)
+
+#define MTGPHY_VND1_FILTER_TX	0xfe
+
+#define MTGPHY_VND1_RG_ANA_CAL_RG5	0xe0
+#define   VND1_RG_REXT_TRIM		__BITS(13, 8)
+
+#define MTGPHY_VND1_LPI_DSP_CTRL_SIGEN_TRESH	0x120
+#define   VND1_LPI_DSP_CTRL_SIGEN_TRESH_LO	__BITS(12, 8)
+#define   VND1_LPI_DSP_CTRL_SIGEN_TRESH_HI	__BITS(4, 0)
+
+#define MTGPHY_VND1_LPI_DSP_CTRL_MSE_TRESH	0x122
+#define   VND1_LPI_DSP_CTRL_MSE_TRESH_HI	__BITS(7, 0)
+
+#define MTGPHY_VND1_TESTMUX_ADC	0x144
+#define   VND1_TESTMUX_ADC_TXEN_DIG	__BIT(5)
+
+#define MTGPHY_VND1_RG_CR_TX_AMP_OFF_AB 0x172
+#define   VND1_CR_TX_AMP_OFF_A		__BITS(13, 8)
+#define   VND1_CR_TX_AMP_OFF_B		__BITS(6, 0)
+
+#define MTGPHY_VND1_RG_CR_TX_AMP_OFF_CD 0x173
+#define   VND1_CR_TX_AMP_OFF_C		__BITS(13, 8)
+#define   VND1_CR_TX_AMP_OFF_D		__BITS(6, 0)
+
+#define MTGPHY_VND1_RG_AD_CAL_COMP	0x17a
+#define   VND1_AD_CAL_COMP_VAL		__BITS(15, 8)
+
+#define MTGPHY_VND1_RG_AD_CAL_CLK	0x17b
+#define   VND1_AD_CAL_CLK		__BIT(0)
+
+#define MTGPHY_VND1_RG_AD_CALIN		0x17c
+#define   VND1_AD_CALIN			__BIT(0)
+
+#define MTGPHY_VND1_RG_DASN_DAC_IN0_A	0x17d
+#define MTGPHY_VND1_RG_DASN_DAC_IN0_B	0x17e
+#define MTGPHY_VND1_RG_DASN_DAC_IN0_C	0x17f
+#define MTGPHY_VND1_RG_DASN_DAC_IN0_D	0x180
+#define   VND1_DASN_DAC_IN0		__BITS(9, 0)
+
+#define MTGPHY_VND1_RG_DASN_DAC_IN1_A	0x181
+#define MTGPHY_VND1_RG_DASN_DAC_IN1_B	0x182
+#define MTGPHY_VND1_RG_DASN_DAC_IN1_C	0x183
+#define MTGPHY_VND1_RG_DASN_DAC_IN1_D	0x184
+#define   VND1_DASN_DAC_IN1		__BITS(9, 0)
+
+#define MTGPHY_VND1_0X189	0x189
+#define   VND1_0X189_CLR_SCRAMBLE_LOCK_EN __BIT(0)
+
+#define MTGPHY_VND1_0X19B	0x19b
+#define   VND1_0X19B_BYPASS_LPI	__BIT(8)
+
+#define MTGPHY_VND1_0X234	0x234
+#define   VND1_0X234_EEE	__BIT(12)
+#define   VND1_0X234_LPF_AVERAGE __BITS(7, 4)
+#define   VND1_0X234_OPEN_LOOP	__BIT(0)
+
+#define MTGPHY_VND1_LPF_CNT	0x235
+
+#define MTGPHY_VND1_0X238	0x238
+#define   VND1_0X238_TX_EN	__BIT(12)
+#define   VND1_0X238_TX_TIMER	__BITS(8, 0)
+
+#define MTGPHY_VND1_0X239	0x239
+#define   VND1_0X239_TX_LOC_RCV __BIT(12)
+#define   VND1_0X239_LOC_TIMER	__BITS(8, 0)
+
+#define MTGPHY_VND1_0X2C7	0x2c7
+#define   VND1_0X2C7_GAIN_MIN	__BITS(12, 8)
+#define   VND1_0X2C7_GAIN_MAX	__BITS(4, 0)
+
+#define MTGPHY_VND1_0X2D1	0x2d1
+#define   VND1_0X2D1_VCO_EEE_STG0	__BIT(10)
+#define   VND1_0X2D1_TR_READY		__BIT(9)
+#define   VND1_0X2D1_SD_SLV_TR_SKIP	__BIT(8)
+#define   VND1_0X2D1_VCO_SLICER_THRESH	__BITS(7, 0)
+
+#define MTGPHY_VND1_0X323	0x323
+#define   VND1_0X323_EEE_WAKE_SLAVE	__BIT(4)
+#define   VND1_0X323_EEE_WAKE_MASTER	__BIT(0)
+
+#define MTGPHY_VND1_0X324	0x324
+#define   VND1_0X324_SMI_DET_MAX	__BIT(8)
+#define   VND1_0X324_SMI_DETCNT_MAX	__BITS(5, 0)
+
+#define MTGPHY_VND1_0X326	0x326
+#define   VND1_0X326_TR_READY_SKIP	__BIT(5)
+#define   VND1_0X326_LPI_QUIT_WAIT	__BIT(4)
+#define   VND1_0X326_TR_UPDATE_ENABLE	__BIT(2)
+#define   VND1_0X326_RST_RANDUPD_CNT	__BIT(1)
+#define   VND1_0X326_LPI_MODE_SD	__BIT(0)
+
+#define MTGPHY_VND1_DA_TX_R50_A	0x53d	/* Pair A */
+#define MTGPHY_VND1_DA_TX_R50_B	0x53e	/* Pair B */
+#define MTGPHY_VND1_DA_TX_R50_C	0x53f	/* Pair C */
+#define MTGPHY_VND1_DA_TX_R50_D	0x540	/* Pair D */
+
+/*
+ * MDIO MMD
+ * Vendor Specific 2
+ * See mtethphyreg.h.
+ */
+#define MTGPHY_VND2_0X44	0x44
+
+#define MTGPHY_VND2_RG_BG_RASEL	0x115
+#define   VND2_BG_RASEL		__BITS(2, 0)
+
+#define MTGPHY_VND2_0X268	0x268
+#define MTGPHY_VND2_0X269	0x269
+#define MTGPHY_VND2_0X26A	0x26a
+
+#define MTGPHY_VND2_TXVLD_DA_0X271 0x271
+#define MTGPHY_VND2_TXVLD_DA_0X272 0x272
+#define MTGPHY_VND2_TXVLD_DA_0X273 0x273
+
+/*
+ * Structure of calibration data.
+ */
+
+#define MTGPHY_CALDATA_LEN	4 /* Four uint32_t values */
+
+/* Word 0. */
+#define MTGPHY_CALDATA_TX_AMP_OFFSET_A	__BITS(29, 24)
+#define MTGPHY_CALDATA_TX_I2MPB_D	__BITS(23, 18)
+#define MTGPHY_CALDATA_TX_I2MPB_C	__BITS(17, 12)
+#define MTGPHY_CALDATA_TX_I2MPB_B	__BITS(11, 6)
+#define MTGPHY_CALDATA_TX_I2MPB_A	__BITS(5, 0)
+
+/* Word 1. */
+#define MTGPHY_CALDATA_TX_R50_B		__BITS(29, 24)
+#define MTGPHY_CALDATA_TX_R50_A		__BITS(23, 18)
+#define MTGPHY_CALDATA_TX_AMP_OFFSET_D	__BITS(17, 12)
+#define MTGPHY_CALDATA_TX_AMP_OFFSET_C	__BITS(11, 6)
+#define MTGPHY_CALDATA_TX_AMP_OFFSET_B	__BITS(5, 0)
+
+/* Word 2. */
+#define MTGPHY_CALDATA_TX_R50_D		__BITS(11, 6)
+#define MTGPHY_CALDATA_TX_R50_C		__BITS(5, 0)
+
+/* Word 3. */
+#define MTGPHY_CALDATA_RG_REXT_TRIM	__BITS(12, 7)
+#define MTGPHY_CALDATA_RG_BG_RASEL	__BITS(6, 4)
+
+#endif /* _DEV_MII_MTGPHYREG_H_ */
