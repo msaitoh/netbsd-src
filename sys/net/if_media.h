@@ -764,36 +764,46 @@ struct ifmedia_baudrate {
 	{ IFM_ETHER | IFM_100_FX,	IF_Mbps(100) },			\
 	{ IFM_ETHER | IFM_100_T4,	IF_Mbps(100) },			\
 	{ IFM_ETHER | IFM_100_VG,	IF_Mbps(100) },			\
+	{ IFM_ETHER | IFM_100_T1,	IF_Mbps(100) },			\
 	{ IFM_ETHER | IFM_100_T2,	IF_Mbps(100) },			\
 	{ IFM_ETHER | IFM_1000_SX,	IF_Mbps(1000) },		\
 	{ IFM_ETHER | IFM_10_STP,	IF_Mbps(10) },			\
+	{ IFM_ETHER | IFM_10_T1L,	IF_Mbps(10) },			\
+	{ IFM_ETHER | IFM_10_T1S,	IF_Mbps(10) },			\
 	{ IFM_ETHER | IFM_10_FL,	IF_Mbps(10) },			\
 	{ IFM_ETHER | IFM_1000_LX,	IF_Mbps(1000) },		\
 	{ IFM_ETHER | IFM_1000_CX,	IF_Mbps(1000) },		\
 	{ IFM_ETHER | IFM_1000_T,	IF_Mbps(1000) },		\
+	{ IFM_ETHER | IFM_1000_T1,	IF_Mbps(1000) },		\
 	{ IFM_ETHER | IFM_HPNA_1,	IF_Mbps(1) },			\
 	{ IFM_ETHER | IFM_10G_LR,	IF_Gbps(10ULL) },		\
 	{ IFM_ETHER | IFM_10G_SR,	IF_Gbps(10ULL) },		\
 	{ IFM_ETHER | IFM_10G_CX4,	IF_Gbps(10ULL) },		\
 	{ IFM_ETHER | IFM_2500_SX,	IF_Mbps(2500ULL) },		\
+	{ IFM_ETHER | IFM_2500_T1,	IF_Mbps(2500ULL) },		\
 	{ IFM_ETHER | IFM_1000_BX10,	IF_Mbps(1000ULL) },		\
 	{ IFM_ETHER | IFM_10G_TWINAX,	IF_Gbps(10) },			\
 	{ IFM_ETHER | IFM_10G_TWINAX_LONG, IF_Gbps(10) },		\
 	{ IFM_ETHER | IFM_10G_LRM,	IF_Gbps(10) },			\
 	{ IFM_ETHER | IFM_10G_T,	IF_Gbps(10) },			\
+	{ IFM_ETHER | IFM_10G_T1,	IF_Gbps(10) },			\
 	{ IFM_ETHER | IFM_1000_KX,	IF_Mbps(1000ULL) },		\
 	{ IFM_ETHER | IFM_2500_KX,	IF_Mbps(2500ULL) },		\
 	{ IFM_ETHER | IFM_2500_T,	IF_Mbps(2500ULL) },		\
 	{ IFM_ETHER | IFM_5000_T,	IF_Gbps(5) },			\
+	{ IFM_ETHER | IFM_5000_T1,	IF_Gbps(5) },			\
 	{ IFM_ETHER | IFM_1000_SGMII,	IF_Gbps(1) },			\
 	{ IFM_ETHER | IFM_5000_KR,	IF_Gbps(5) },			\
 	{ IFM_ETHER | IFM_10G_AOC,	IF_Gbps(10) },			\
 	{ IFM_ETHER | IFM_10G_CR1,	IF_Gbps(10) },			\
 	{ IFM_ETHER | IFM_10G_ER,	IF_Gbps(10) },			\
+	{ IFM_ETHER | IFM_10G_EW,	IF_Gbps(10) },			\
 	{ IFM_ETHER | IFM_10G_KR,	IF_Gbps(10) },			\
 	{ IFM_ETHER | IFM_10G_KX4,	IF_Gbps(10) },			\
+	{ IFM_ETHER | IFM_10G_LW,	IF_Gbps(10) },			\
 	{ IFM_ETHER | IFM_10G_LX4,	IF_Gbps(10) },			\
 	{ IFM_ETHER | IFM_10G_SFI,	IF_Gbps(10) },			\
+	{ IFM_ETHER | IFM_10G_SW,	IF_Gbps(10) },			\
 	{ IFM_ETHER | IFM_10G_ZR,	IF_Gbps(10) },			\
 	{ IFM_ETHER | IFM_20G_KR2,	IF_Gbps(20) },			\
 	{ IFM_ETHER | IFM_25G_ACC,	IF_Gbps(25) },			\
@@ -820,6 +830,7 @@ struct ifmedia_baudrate {
 	{ IFM_ETHER | IFM_50G_AUI2,	IF_Gbps(50) },			\
 	{ IFM_ETHER | IFM_50G_CR,	IF_Gbps(50) },			\
 	{ IFM_ETHER | IFM_50G_CR2,	IF_Gbps(50) },			\
+	{ IFM_ETHER | IFM_50G_ER,	IF_Gbps(50) },			\
 	{ IFM_ETHER | IFM_50G_FR,	IF_Gbps(50) },			\
 	{ IFM_ETHER | IFM_50G_KR,	IF_Gbps(50) },			\
 	{ IFM_ETHER | IFM_50G_KR2,	IF_Gbps(50) },			\
@@ -836,14 +847,17 @@ struct ifmedia_baudrate {
 	{ IFM_ETHER | IFM_100G_DR,	IF_Gbps(100) },			\
 	{ IFM_ETHER | IFM_100G_ER4,	IF_Gbps(100) },			\
 	{ IFM_ETHER | IFM_100G_FR,	IF_Gbps(100) },			\
+	{ IFM_ETHER | IFM_100G_FR1,	IF_Gbps(100) },			\
 	{ IFM_ETHER | IFM_100G_KP4,	IF_Gbps(100) },			\
 	{ IFM_ETHER | IFM_100G_KR2,	IF_Gbps(100) },			\
 	{ IFM_ETHER | IFM_100G_KR4,	IF_Gbps(100) },			\
 	{ IFM_ETHER | IFM_100G_LR,	IF_Gbps(100) },			\
+	{ IFM_ETHER | IFM_100G_LR1,	IF_Gbps(100) },			\
 	{ IFM_ETHER | IFM_100G_LR4,	IF_Gbps(100) },			\
 	{ IFM_ETHER | IFM_100G_SR2,	IF_Gbps(100) },			\
 	{ IFM_ETHER | IFM_100G_SR4,	IF_Gbps(100) },			\
 	{ IFM_ETHER | IFM_100G_SR10,	IF_Gbps(100) },			\
+	{ IFM_ETHER | IFM_100G_ZR,	IF_Gbps(100) },			\
 	{ IFM_ETHER | IFM_200G_CR2,	IF_Gbps(200) },			\
 	{ IFM_ETHER | IFM_200G_CR4,	IF_Gbps(200) },			\
 	{ IFM_ETHER | IFM_200G_DR4,	IF_Gbps(200) },			\
@@ -860,6 +874,7 @@ struct ifmedia_baudrate {
 	{ IFM_ETHER | IFM_400G_FR8,	IF_Gbps(400) },			\
 	{ IFM_ETHER | IFM_400G_KR4,	IF_Gbps(400) },			\
 	{ IFM_ETHER | IFM_400G_LR4,	IF_Gbps(400) },			\
+	{ IFM_ETHER | IFM_400G_LR4_6,	IF_Gbps(400) },			\
 	{ IFM_ETHER | IFM_400G_LR8,	IF_Gbps(400) },			\
 	{ IFM_ETHER | IFM_400G_SR4_2,	IF_Gbps(400) },			\
 	{ IFM_ETHER | IFM_400G_SR8,	IF_Gbps(400) },			\
