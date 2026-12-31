@@ -1721,7 +1721,7 @@ addmedia:
 		anegticks = MII_ANEGTICKS_2P5GE; /* XXX */
 	}
 	if (exabaset1 & PMAPMD_EXTABLTY_BASE_T1_2P5G) {
-		ADD(IFM_MAKEWORD(IFM_ETHER, IFM_5000_T1, IFM_FDX,
+		ADD(IFM_MAKEWORD(IFM_ETHER, IFM_2500_T1, IFM_FDX,
 			sc->mii_inst), MII_MEDIA_2P5G_T1);
 		PRINT("2500baseT1");
 		fdx = 1;
