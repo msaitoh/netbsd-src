@@ -945,7 +945,7 @@ mtgphy_calibration_rext(struct mtethphy_softc *mtsc, const uint32_t *caldata)
 	/*
 	 * GENMODIFY()
 	 *
-	 * Replace dev_regmask filed of MTGPHY_dev_reg with
+	 * Replace dev_regmask field of MTGPHY_dev_reg with
 	 * MTGPHY_CALDATA_calfield in caldata[3].
 	 *
 	 * arguments:
@@ -1075,7 +1075,7 @@ mtgphy_calibration_tx_amp(struct mtethphy_softc *mtsc, const uint32_t *caldata)
 	 * GENMODIFY()
 	 *
 	 * Replace dev_regmask field of MTGPHY_dev_reg with
-	 * calibraton data saved in val[valoff].
+	 * calibration data saved in val[valoff].
 	 *
 	 * arguments:
 	 *   dev:	MDIO_MMD_+dev
@@ -1147,7 +1147,7 @@ mtgphy_calibration_tx_r50(struct mtethphy_softc *mtsc,
 	/* On MT7988, decrease 1 from the calibration value. */		    \
 	if (val >= 1)							    \
 		val -= 1;						    \
-	/* The value to be writtern to the register is from 0 to 63. */	    \
+	/* The value to be written to the register is from 0 to 63. */	    \
 	if (val > 63)							    \
 		val = 63;						    \
 	MTEP_MMD_MODIFY2(sc, MDIO_MMD_ ## dev ,				    \
