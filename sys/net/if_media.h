@@ -328,18 +328,17 @@
 #define	IFM_10G_LW	_IFM_EX(113)	/* 10GBASE-LW 1310nm single-mode */
 #define	IFM_10G_SW	_IFM_EX(114)	/* 10GBASE-SW 850nm Multi-mode */
 #define	IFM_400G_LR4_6	_IFM_EX(115)	/* 400GBASE-LR4-6 */
-#define	IFM_400G_SR4P2	_IFM_EX(116)	/* 400GBASE-SR4.2 */
-#define	IFM_10_T1L	_IFM_EX(117)	/* 10BASE-T1L */
-#define	IFM_10_T1S	_IFM_EX(118)	/* 10BASE-T1S */
-#define	IFM_100_T1	_IFM_EX(119)	/* 100BASE-T1 */
-#define	IFM_1000_T1	_IFM_EX(120)	/* 1000BASE-T1 */
-#define	IFM_2500_T1	_IFM_EX(121)	/* 2500BASE-T1 */
-#define	IFM_5000_T1	_IFM_EX(122)	/* 5000BASE-T1 */
-#define	IFM_10G_T1	_IFM_EX(123)	/* 10GBASE-T1 */
-#define	IFM_50G_ER	_IFM_EX(124)	/* 50GBASE-ER */
-#define	IFM_100G_ZR	_IFM_EX(125)	/* 100GBASE-ZR */
-#define	IFM_100G_LR1	_IFM_EX(126)	/* 100GBASE-LR1 */
-#define	IFM_100G_FR1	_IFM_EX(127)	/* 100GBASE-FR1 */
+#define	IFM_10_T1L	_IFM_EX(116)	/* 10BASE-T1L */
+#define	IFM_10_T1S	_IFM_EX(117)	/* 10BASE-T1S */
+#define	IFM_100_T1	_IFM_EX(118)	/* 100BASE-T1 */
+#define	IFM_1000_T1	_IFM_EX(119)	/* 1000BASE-T1 */
+#define	IFM_2500_T1	_IFM_EX(120)	/* 2500BASE-T1 */
+#define	IFM_5000_T1	_IFM_EX(121)	/* 5000BASE-T1 */
+#define	IFM_10G_T1	_IFM_EX(122)	/* 10GBASE-T1 */
+#define	IFM_50G_ER	_IFM_EX(123)	/* 50GBASE-ER */
+#define	IFM_100G_ZR	_IFM_EX(124)	/* 100GBASE-ZR */
+#define	IFM_100G_LR1	_IFM_EX(125)	/* 100GBASE-LR1 */
+#define	IFM_100G_FR1	_IFM_EX(126)	/* 100GBASE-FR1 */
 
 /* IFM_OMASK bits */
 #define	IFM_ETH_MASTER	0x00000100	/* master mode (1000baseT) */
