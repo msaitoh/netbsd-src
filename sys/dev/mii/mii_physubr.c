@@ -357,7 +357,7 @@ mii_phy_auto_cl45(struct mii_softc *sc)
 	 * On 10GBASE-T, the loop timing is optional. The function is mandatory
 	 * for 2.5G, 5G and 40G. See table 126.16 "2.5GBASE-T and 5GBASE-T
 	 * Base and Next Page bit assignments" in IEEE 802.3-2022 126.6.1.2
-	 * "2.5GBBASE-T and 5GBASE-T Auto-Negotiation page use".
+	 * "2.5GBASE-T and 5GBASE-T Auto-Negotiation page use".
 	 *
 	 * We can't know if the loop timing function is implemented on the
 	 * 10GBASE-T only device (IEEE 802.3-2022 55.1.2.2
@@ -395,7 +395,7 @@ mii_phy_auto_cl45(struct mii_softc *sc)
 		anar1 |= ANAR_PAUSE_TOWARDS;
 	}
 
-	anar1 |= ANAR_XNP; /* Set to send capabilityes in the XNP message. */
+	anar1 |= ANAR_XNP; /* Set to send capabilities in the XNP message. */
 	DPRINT(" -> %04hx (rv = %d)\n", anar1, rv);
 	rv = mmd_write(sc, MDIO_MMD_AN, MDIO_AN_ADVERT1, anar1);
 	if (rv != 0) {
