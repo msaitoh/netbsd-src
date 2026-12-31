@@ -93,7 +93,7 @@ mdio_mmd_indirect_read(device_t parent, struct mii_data *mii,
 	    MII_MMDACR, devaddr & ~MMDACR_FUNCMASK);
 	if (rv != 0) {
 		device_printf(parent, "%s: error(%d) "
-		    "reading phy %hu dev %hu reg %hu\n",
+		    "writing phy %hu dev %hu reg %hu\n",
 		    __func__, rv, phyaddr, devaddr, MII_MMDACR);
 		return rv;
 	}
