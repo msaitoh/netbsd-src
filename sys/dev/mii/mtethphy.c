@@ -371,7 +371,7 @@ mtethphy_eth_mdi_ctrl_2_hw(u_int val)
 		rv = MDIMDIX_MODE_MDIX;
 		break;
 	default:
-		panic("%s: worng value (%u)\n", __func__, val);
+		panic("%s: wrong value (%u)\n", __func__, val);
 	}
 
 	return rv;
