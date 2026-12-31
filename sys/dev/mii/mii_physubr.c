@@ -165,6 +165,9 @@ mii_phy_setmedia(struct mii_softc *sc)
 {
 	struct mii_data *mii = sc->mii_pdata;
 	struct ifmedia_entry *ife = mii->mii_media.ifm_cur;
+#ifdef MII_PHYSUBR_DEBUG
+	device_t dev = sc->mii_dev;
+#endif
 	u_int subtype;
 	uint16_t bmcr, anar, gtcr;
 
