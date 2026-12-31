@@ -336,6 +336,7 @@
 #define	IFM_2500_T1	_IFM_EX(121)	/* 2500BASE-T1 */
 #define	IFM_5000_T1	_IFM_EX(122)	/* 5000BASE-T1 */
 #define	IFM_10G_T1	_IFM_EX(123)	/* 10GBASE-T1 */
+#define	IFM_50G_ER	_IFM_EX(124)	/* 50GBASE-ER */
 
 /* IFM_OMASK bits */
 #define	IFM_ETH_MASTER	0x00000100	/* master mode (1000baseT) */
@@ -587,6 +588,7 @@ struct ifmedia_description {
 	{ IFM_ETHER | IFM_50G_AUI2 | IFM_FDX,	"50GAUI-2" },		\
 	{ IFM_ETHER | IFM_50G_CR | IFM_FDX,	"50GBASE-CR" },		\
 	{ IFM_ETHER | IFM_50G_CR2 | IFM_FDX,	"50GBASE-CR2" },	\
+	{ IFM_ETHER | IFM_50G_ER | IFM_FDX,	"50GBASE-ER" },		\
 	{ IFM_ETHER | IFM_50G_FR | IFM_FDX,	"50GBASE-FR" },		\
 	{ IFM_ETHER | IFM_50G_KR | IFM_FDX,	"50GBASE-KR" },		\
 	{ IFM_ETHER | IFM_50G_KR2 | IFM_FDX,	"50GBASE-KR2" },	\
