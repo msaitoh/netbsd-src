@@ -530,7 +530,7 @@
 	/* Values from 148 to 149 are reserved */
 
 #define MDIO_PMAPMD_BASER_PMDCTRL	150 /* BASE-R PMD control */
-#define   PMAPMD_BASER_PMDCTRL_TXEQ_DIS	0x0004	 /* Disable 5GBASE-KX TX Eq. */
+#define   PMAPMD_BASER_PMDCTRL_TXEQ_DIS	0x0004  /* Disable 5GBASE-KR TX Eq. */
 #define   PMAPMD_BASER_PMDCTRL_TRAIN_EN 0x0002	 /* Training Enable */
 #define   PMAPMD_BASER_PMDCTRL_TRAIN_START 0x0001 /* restart Training */
 
