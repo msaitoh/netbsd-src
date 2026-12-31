@@ -1643,9 +1643,9 @@ addmedia:
 	}
 
 	if (exa400g & PMAPMD_EXTABLTY_400G_ER8) {
-		ADD(IFM_MAKEWORD(IFM_ETHER, IFM_400G_FR8, IFM_FDX,
-			sc->mii_inst), MII_MEDIA_400G_FR8);
-		PRINT("400GbaseFR8");
+		ADD(IFM_MAKEWORD(IFM_ETHER, IFM_400G_ER8, IFM_FDX,
+			sc->mii_inst), MII_MEDIA_400G_ER8);
+		PRINT("400GbaseER8");
 		fdx = 1;
 		anegticks = MII_ANEGTICKS_2P5GE; /* XXX */
 	}
