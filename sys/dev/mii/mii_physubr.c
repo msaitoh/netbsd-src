@@ -277,8 +277,18 @@ mii_phy_auto_cl45(struct mii_softc *sc)
 	}
 	if (extablty & PMAPMD_EXTABLTY_10G_T)
 		ena |= AN_MULTGT_ANCTRL_ABILITIES_10G_T;
-	if (extablty & PMAPMD_EXTABLTY_25G)
-		ena |= AN_MULTGT_ANCTRL_ABILITIES_25G_T;
+	if ((extablty & PMAPMD_EXTABLTY_25G) != 0) {
+		uint16_t exa25g;
+
+		rv = mmd_read(sc, MDIO_MMD_PMAPMD, MDIO_PMAPMD_EXTABLTY_25G,
+		    &exa25g);
+		if (rv != 0) {
+			device_printf(dev,
+			    "failed to access PMAPMD_EXTABLTY_25G\n");
+		}
+		if (exa25g & PMAPMD_EXTABLTY_25G_T)
+			ena |= AN_MULTGT_ANCTRL_ABILITIES_25G_T;
+	}
 	if (extablty & PMAPMD_EXTABLTY_40G_100G) {
 		uint16_t ablty_40;
 
