@@ -1418,6 +1418,13 @@ addmedia:
 		anegticks = MII_ANEGTICKS_2P5GE; /* XXX */
 	}
 	/* 50G */
+	if (exa50g & PMAPMD_EXTABLTY_50G_ER) {
+		ADD(IFM_MAKEWORD(IFM_ETHER, IFM_50G_ER, IFM_FDX,
+			sc->mii_inst), MII_MEDIA_50G_ER);
+		PRINT("50GbaseER");
+		fdx = 1;
+		anegticks = MII_ANEGTICKS_2P5GE; /* XXX */
+	}
 	if (exa50g & PMAPMD_EXTABLTY_50G_LR) {
 		ADD(IFM_MAKEWORD(IFM_ETHER, IFM_50G_LR, IFM_FDX,
 			sc->mii_inst), MII_MEDIA_50G_LR);
