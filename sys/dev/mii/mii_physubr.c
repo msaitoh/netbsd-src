@@ -963,7 +963,7 @@ mii_phy_add_media_cl45(struct mii_softc *sc, const char *sep)
 	struct mii_data *mii = sc->mii_pdata;
 	device_t self = sc->mii_dev;
 	uint16_t stat2, exa, exa2, exap2mp, exa2p5g5g, exa25g, exa40g100g;
-	uint16_t exa200g, exa400g, exabaset1, exabaseh, exa50g;
+	uint16_t exa40g100g2, exa200g, exa400g, exabaset1, exabaseh, exa50g;
 	u_int ifm_mask = 0;
 	int anegticks = 0;
 	int fdx = 0;
@@ -978,7 +978,8 @@ mii_phy_add_media_cl45(struct mii_softc *sc, const char *sep)
 #endif
 
 	/* Clear ability related variables. */
-	stat2 = exa = exa2 = exap2mp = exa2p5g5g = exa25g = exa40g100g = 0;
+	stat2 = exa = exa2 = exap2mp = exa2p5g5g = exa25g = 0;
+	exa40g100g = exa40g100g2 = 0;
 	exa200g = exa400g = exabaset1 = exabaseh = exa50g = 0;
 
 	mii_lock(mii);
@@ -1038,6 +1039,16 @@ mii_phy_add_media_cl45(struct mii_softc *sc, const char *sep)
 			    "failed to access PMAPMD_EXTABLTY_40G100G\n");
 		}
 	}
+
+	/*
+	 * There is no bit for the existence of PMAPMD_EXTABLTY_400G100G2,
+	 * so just read it.
+	 */
+	rv = mmd_read(sc, MDIO_MMD_PMAPMD, MDIO_PMAPMD_EXTABLTY_40G100G2,
+	    &exa40g100g2);
+	if (rv != 0)
+		aprint_error_dev(self,
+		    "failed to access PMAPMD_EXTABLTY_40G100G2\n");
 
 	if ((exa & PMAPMD_EXTABLTY_2HG_4HG) != 0) {
 		rv = mmd_read(sc, MDIO_MMD_PMAPMD,
@@ -1514,6 +1525,56 @@ addmedia:
 		ADD(IFM_MAKEWORD(IFM_ETHER, IFM_100G_SR4, IFM_FDX,
 			sc->mii_inst), MII_MEDIA_100G_SR4);
 		PRINT("100GbaseSR4");
+		fdx = 1;
+		anegticks = MII_ANEGTICKS_2P5GE; /* XXX */
+	}
+
+	if (exa40g100g2 & PMAPMD_EXTABLTY_40G100G2_100G_SR2) {
+		ADD(IFM_MAKEWORD(IFM_ETHER, IFM_100G_SR2, IFM_FDX,
+			sc->mii_inst), MII_MEDIA_100G_SR2);
+		PRINT("100GbaseSR2");
+		fdx = 1;
+		anegticks = MII_ANEGTICKS_2P5GE; /* XXX */
+	}
+	if (exa40g100g2 & PMAPMD_EXTABLTY_40G100G2_100G_CR2) {
+		ADD(IFM_MAKEWORD(IFM_ETHER, IFM_100G_CR2, IFM_FDX,
+			sc->mii_inst), MII_MEDIA_100G_CR2);
+		PRINT("100GbaseCR2");
+		fdx = 1;
+		anegticks = MII_ANEGTICKS_2P5GE; /* XXX */
+	}
+	if (exa40g100g2 & PMAPMD_EXTABLTY_40G100G2_100G_KR2) {
+		ADD(IFM_MAKEWORD(IFM_ETHER, IFM_100G_KR2, IFM_FDX,
+			sc->mii_inst), MII_MEDIA_100G_KR2);
+		PRINT("100GbaseKR2");
+		fdx = 1;
+		anegticks = MII_ANEGTICKS_2P5GE; /* XXX */
+	}
+	if (exa40g100g2 & PMAPMD_EXTABLTY_40G100G2_100G_ZR) {
+		ADD(IFM_MAKEWORD(IFM_ETHER, IFM_100G_ZR, IFM_FDX,
+			sc->mii_inst), MII_MEDIA_100G_ZR);
+		PRINT("100GbaseZR");
+		fdx = 1;
+		anegticks = MII_ANEGTICKS_2P5GE; /* XXX */
+	}
+	if (exa40g100g2 & PMAPMD_EXTABLTY_40G100G2_100G_LR1) {
+		ADD(IFM_MAKEWORD(IFM_ETHER, IFM_100G_LR1, IFM_FDX,
+			sc->mii_inst), MII_MEDIA_100G_LR1);
+		PRINT("100GbaseLR1");
+		fdx = 1;
+		anegticks = MII_ANEGTICKS_2P5GE; /* XXX */
+	}
+	if (exa40g100g2 & PMAPMD_EXTABLTY_40G100G2_100G_FR1) {
+		ADD(IFM_MAKEWORD(IFM_ETHER, IFM_100G_FR1, IFM_FDX,
+			sc->mii_inst), MII_MEDIA_100G_FR1);
+		PRINT("100GbaseFR1");
+		fdx = 1;
+		anegticks = MII_ANEGTICKS_2P5GE; /* XXX */
+	}
+	if (exa40g100g2 & PMAPMD_EXTABLTY_40G100G2_100G_DR) {
+		ADD(IFM_MAKEWORD(IFM_ETHER, IFM_100G_DR, IFM_FDX,
+			sc->mii_inst), MII_MEDIA_100G_DR);
+		PRINT("100GbaseDR");
 		fdx = 1;
 		anegticks = MII_ANEGTICKS_2P5GE; /* XXX */
 	}
